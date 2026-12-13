@@ -1,0 +1,178 @@
+-- ════════════════════════════════════════════════════════════════
+--  Base de datos de la web de la boda (Supabase).
+--  Pega TODO este archivo en Supabase → SQL Editor → Run.
+--  Se puede ejecutar varias veces sin romper nada.
+-- ════════════════════════════════════════════════════════════════
+
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists private;
+
+-- ───────────── Tablas ─────────────
+create table if not exists public.guests (
+  username      text primary key,
+  name          text not null,
+  password_hash text not null,
+  is_admin      boolean not null default false,
+  created_at    timestamptz not null default now()
+);
+
+create table if not exists public.sessions (
+  token      uuid primary key default gen_random_uuid(),
+  username   text not null references public.guests(username) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.photos (
+  id               uuid primary key default gen_random_uuid(),
+  path             text not null,
+  thumb_path       text,
+  uploaded_by      text references public.guests(username) on delete set null,
+  uploaded_by_name text not null,
+  created_at       timestamptz not null default now()
+);
+
+create table if not exists public.scores (
+  username text primary key references public.guests(username) on delete cascade,
+  name     text not null,
+  clicks   bigint not null default 0
+);
+
+-- ───────────── Seguridad (RLS) ─────────────
+-- Invitados y sesiones NO se pueden leer desde la web: solo a través de las funciones de abajo.
+alter table public.guests   enable row level security;
+alter table public.sessions enable row level security;
+alter table public.photos   enable row level security;
+alter table public.scores   enable row level security;
+
+drop policy if exists "fotos visibles" on public.photos;
+create policy "fotos visibles" on public.photos for select to anon, authenticated using (true);
+
+drop policy if exists "ranking visible" on public.scores;
+create policy "ranking visible" on public.scores for select to anon, authenticated using (true);
+
+-- ───────────── Funciones internas (no expuestas) ─────────────
+create or replace function private.session_user(p_token uuid)
+returns public.guests language sql stable security definer set search_path = public as $$
+  select g.* from public.sessions s join public.guests g using (username) where s.token = p_token;
+$$;
+
+create or replace function private.require_user(p_token uuid)
+returns public.guests language plpgsql stable security definer set search_path = public as $$
+declare g public.guests;
+begin
+  g := private.session_user(p_token);
+  if g.username is null then raise exception 'Sesión caducada. Vuelve a entrar.'; end if;
+  return g;
+end $$;
+
+create or replace function private.require_admin(p_token uuid)
+returns public.guests language plpgsql stable security definer set search_path = public as $$
+declare g public.guests;
+begin
+  g := private.require_user(p_token);
+  if not g.is_admin then raise exception 'Solo los administradores pueden hacer esto.'; end if;
+  return g;
+end $$;
+
+-- ───────────── API pública (RPC) ─────────────
+create or replace function public.login(p_username text, p_password text)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+declare g public.guests; t uuid;
+begin
+  select * into g from public.guests where username = lower(trim(p_username));
+  if not found or g.password_hash <> crypt(p_password, g.password_hash) then
+    return null;
+  end if;
+  insert into public.sessions(username) values (g.username) returning token into t;
+  return json_build_object('token', t, 'username', g.username, 'name', g.name, 'is_admin', g.is_admin);
+end $$;
+
+create or replace function public.whoami(p_token uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare g public.guests;
+begin
+  g := private.session_user(p_token);
+  if g.username is null then return null; end if;
+  return json_build_object('username', g.username, 'name', g.name, 'is_admin', g.is_admin);
+end $$;
+
+create or replace function public.logout(p_token uuid)
+returns void language sql security definer set search_path = public as $$
+  delete from public.sessions where token = p_token;
+$$;
+
+create or replace function public.list_guests(p_token uuid)
+returns table(username text, name text, is_admin boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  return query select g.username, g.name, g.is_admin from public.guests g order by g.name;
+end $$;
+
+create or replace function public.add_guest(p_token uuid, p_username text, p_name text, p_password text, p_is_admin boolean default false)
+returns void language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform private.require_admin(p_token);
+  if exists (select 1 from public.guests where username = lower(trim(p_username))) then
+    raise exception 'Ese usuario ya existe.';
+  end if;
+  insert into public.guests(username, name, password_hash, is_admin)
+  values (lower(trim(p_username)), trim(p_name), crypt(p_password, gen_salt('bf')), coalesce(p_is_admin, false));
+  insert into public.scores(username, name) values (lower(trim(p_username)), trim(p_name));
+end $$;
+
+create or replace function public.remove_guest(p_token uuid, p_username text)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.guests;
+begin
+  me := private.require_admin(p_token);
+  if me.username = p_username then raise exception 'No puedes borrarte a ti mismo.'; end if;
+  delete from public.guests where username = p_username; -- borra también sesiones y puntuación
+end $$;
+
+create or replace function public.add_photo(p_token uuid, p_path text, p_thumb_path text)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.guests;
+begin
+  me := private.require_user(p_token);
+  insert into public.photos(path, thumb_path, uploaded_by, uploaded_by_name)
+  values (p_path, p_thumb_path, me.username, me.name);
+end $$;
+
+create or replace function public.delete_photo(p_token uuid, p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  delete from public.photos where id = p_id;
+end $$;
+
+create or replace function public.add_clicks(p_token uuid, p_amount int)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.guests;
+begin
+  me := private.require_user(p_token);
+  -- Límite por envío para que nadie haga trampas con la consola.
+  if p_amount is null or p_amount < 1 then return; end if;
+  insert into public.scores(username, name, clicks) values (me.username, me.name, least(p_amount, 500))
+  on conflict (username) do update set clicks = public.scores.clicks + least(p_amount, 500);
+end $$;
+
+-- ───────────── Almacenamiento de fotos ─────────────
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('fotos', 'fotos', true, 10485760, array['image/jpeg'])
+on conflict (id) do nothing;
+
+drop policy if exists "subir fotos boda" on storage.objects;
+create policy "subir fotos boda" on storage.objects
+  for insert to anon, authenticated with check (bucket_id = 'fotos');
+
+-- ───────────── Administradores iniciales (contraseña: boda2027) ─────────────
+insert into public.guests(username, name, password_hash, is_admin) values
+  ('alan',   'Alan',   extensions.crypt('boda2027', extensions.gen_salt('bf')), true),
+  ('miryam', 'Miryam', extensions.crypt('boda2027', extensions.gen_salt('bf')), true),
+  ('admin',  'Admin',  extensions.crypt('boda2027', extensions.gen_salt('bf')), true)
+on conflict (username) do nothing;
+
+insert into public.scores(username, name)
+select username, name from public.guests
+on conflict (username) do nothing;

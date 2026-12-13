@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbe3e8"/><stop offset=".55" stop-color="#eee6f8"/><stop offset="1" stop-color="#dcefe2"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="800" fill="url(#g)"/>
+  <g fill="#fff" opacity=".55">
+    <circle cx="110" cy="150" r="60"/><circle cx="500" cy="230" r="80"/><circle cx="460" cy="660" r="50"/><circle cx="90" cy="600" r="40"/>
+  </g>
+  <path d="M300 520c-90-62-150-118-150-188 0-48 38-84 84-84 30 0 54 16 66 40 12-24 36-40 66-40 46 0 84 36 84 84 0 70-60 126-150 188z" fill="#f2b8c3"/>
+  <text x="300" y="640" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="34" fill="#8c6f86">Foto de la pareja</text>
+</svg>

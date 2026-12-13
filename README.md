@@ -1,2 +1,60 @@
-# Boda-amigos
-pagina web de bodas
+# Boda Miryam & Alan · 12.06.2027
+
+Web 100 % para móvil para la boda: bienvenida con cuenta atrás, álbum de fotos compartido,
+juego de clicks con el perro y panel de administración.
+
+## Estructura
+
+```
+index.html
+styles/main.css
+assets/img/            ← pon aquí pareja.jpg y perro.jpg (fotos reales)
+lib/jszip.min.js       ← genera el .zip del álbum
+supabase/schema.sql    ← base de datos compartida
+src/
+├── config.js                    ← fecha, hora, nombres, claves de Supabase
+├── main.js                      ← une todas las capas y arranca la app
+├── domain/
+│   ├── model/                   User, Photo, Score, Session
+│   └── repository/              UserRepository, PhotoRepository, ScoreRepository (contratos)
+├── data/
+│   ├── source/                  SupabaseApi (REST), LocalDatabase (IndexedDB)
+│   └── repository/              Supabase*Repository  /  Local*Repository
+├── service/                     AuthService, PhotoService, GameService, GuestService,
+│                                WeddingService, ImageCompressor
+└── api/                         AppController (pestañas), Login, Welcome, Photos, Game, Admin
+```
+
+`domain` no sabe dónde se guardan los datos; `data` implementa los repositorios;
+`service` tiene la lógica (comprimir fotos, agrupar clicks, permisos, ZIP);
+`api` son los controladores de cada pantalla.
+
+## Administradores
+
+| Usuario  | Contraseña |
+|----------|------------|
+| alan     | boda2027   |
+| miryam   | boda2027   |
+| admin    | boda2027   |
+
+Desde la pestaña **Admin** se añaden invitados (nombre + usuario + contraseña), se borran
+invitados o fotos y, cuando pasa `weddingEnd` (config.js), se descarga el ZIP con todas las fotos
+organizadas en carpetas por invitado.
+
+## Puesta en marcha
+
+1. **Fotos**: copia `pareja.jpg` y `perro.jpg` en `assets/img/` (mientras no estén, se ve una ilustración).
+2. **Base de datos compartida** (gratis): crea un proyecto en [supabase.com](https://supabase.com),
+   abre *SQL Editor*, pega `supabase/schema.sql` y pulsa *Run*. Después, en
+   *Project Settings → API*, copia la *Project URL* y la clave *anon public* en `src/config.js`.
+   Sin este paso la web funciona en **modo prueba** (los datos solo se guardan en ese móvil).
+3. **Publicar**: GitHub → *Settings → Pages* → rama `main`, carpeta `/ (root)`.
+   La web necesita servirse por http(s) (no funciona abriendo `index.html` como archivo).
+   Para probar en local: `python3 -m http.server` y abrir `http://localhost:8000`.
+
+## Notas
+
+- Las fotos se reducen en el móvil antes de subirse (máx. 1920 px + miniatura de 480 px).
+- Los clicks del juego se envían agrupados cada ~2,5 s; el servidor limita 500 por envío para evitar trampas.
+- Al borrar una foto desde Admin desaparece de la web y del ZIP; el archivo queda en
+  *Storage → fotos* de Supabase por si hiciera falta recuperarlo.

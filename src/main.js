@@ -1,0 +1,51 @@
+// Punto de entrada: construye las dependencias (capa data → service → api) y arranca la app.
+import { CONFIG } from './config.js';
+import { SupabaseApi } from './data/source/SupabaseApi.js';
+import { SupabaseUserRepository } from './data/repository/SupabaseUserRepository.js';
+import { SupabasePhotoRepository } from './data/repository/SupabasePhotoRepository.js';
+import { SupabaseScoreRepository } from './data/repository/SupabaseScoreRepository.js';
+import { LocalUserRepository } from './data/repository/LocalUserRepository.js';
+import { LocalPhotoRepository } from './data/repository/LocalPhotoRepository.js';
+import { LocalScoreRepository } from './data/repository/LocalScoreRepository.js';
+import { AuthService } from './service/AuthService.js';
+import { PhotoService } from './service/PhotoService.js';
+import { GameService } from './service/GameService.js';
+import { GuestService } from './service/GuestService.js';
+import { WeddingService } from './service/WeddingService.js';
+import { AppController } from './api/AppController.js';
+
+function createRepositories() {
+  const { url, anonKey } = CONFIG.supabase;
+  if (url && anonKey) {
+    const api = new SupabaseApi({ url, anonKey });
+    return {
+      localMode: false,
+      users: new SupabaseUserRepository(api),
+      photos: new SupabasePhotoRepository(api),
+      scores: new SupabaseScoreRepository(api),
+    };
+  }
+  const users = new LocalUserRepository();
+  return {
+    localMode: true,
+    users,
+    photos: new LocalPhotoRepository(users),
+    scores: new LocalScoreRepository(),
+  };
+}
+
+const repos = createRepositories();
+const wedding = new WeddingService(CONFIG);
+const auth = new AuthService(repos.users);
+
+const app = new AppController({
+  config: CONFIG,
+  localMode: repos.localMode,
+  wedding,
+  auth,
+  photoService: new PhotoService(repos.photos, auth, wedding),
+  gameService: new GameService(repos.scores, auth),
+  guestService: new GuestService(repos.users, auth),
+});
+
+app.start(document.getElementById('app'));
