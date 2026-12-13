@@ -6,7 +6,7 @@ import { LocalDatabase } from '../source/LocalDatabase.js';
 const DEFAULT_PASSWORD = 'boda2027';
 const SEED = [
   { username: 'alan', name: 'Alan', password: DEFAULT_PASSWORD, isAdmin: true },
-  { username: 'miryam', name: 'Miryam', password: DEFAULT_PASSWORD, isAdmin: true },
+  { username: 'miriam', name: 'Miriam', password: DEFAULT_PASSWORD, isAdmin: true },
   { username: 'admin', name: 'Admin', password: DEFAULT_PASSWORD, isAdmin: true },
 ];
 

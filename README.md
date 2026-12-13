@@ -1,4 +1,4 @@
-# Boda Miryam & Alan · 12.06.2027
+# Boda Miriam & Alan · 12.06.2027
 
 Web 100 % para móvil para la boda: bienvenida con cuenta atrás, álbum de fotos compartido,
 juego de clicks con el perro y panel de administración.
@@ -34,7 +34,7 @@ src/
 | Usuario  | Contraseña |
 |----------|------------|
 | alan     | boda2027   |
-| miryam   | boda2027   |
+| miriam   | boda2027   |
 | admin    | boda2027   |
 
 Desde la pestaña **Admin** se añaden invitados (nombre + usuario + contraseña), se borran

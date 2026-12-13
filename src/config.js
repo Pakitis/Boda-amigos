@@ -2,7 +2,7 @@
 //  Configuración de la boda. Es el único archivo que hace falta tocar.
 // ─────────────────────────────────────────────────────────────
 export const CONFIG = {
-  coupleNames: 'Miryam & Alan',
+  coupleNames: 'Miriam & Alan',
 
   // Fecha y hora de la ceremonia (hora local).
   weddingDate: '2027-06-12T18:00:00',

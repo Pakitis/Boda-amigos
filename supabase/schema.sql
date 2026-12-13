@@ -169,7 +169,7 @@ create policy "subir fotos boda" on storage.objects
 -- ───────────── Administradores iniciales (contraseña: boda2027) ─────────────
 insert into public.guests(username, name, password_hash, is_admin) values
   ('alan',   'Alan',   extensions.crypt('boda2027', extensions.gen_salt('bf')), true),
-  ('miryam', 'Miryam', extensions.crypt('boda2027', extensions.gen_salt('bf')), true),
+  ('miriam', 'Miriam', extensions.crypt('boda2027', extensions.gen_salt('bf')), true),
   ('admin',  'Admin',  extensions.crypt('boda2027', extensions.gen_salt('bf')), true)
 on conflict (username) do nothing;
 
