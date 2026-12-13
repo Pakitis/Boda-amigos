@@ -19,7 +19,8 @@ export const CONFIG = {
 
   // Fotos. Sustituye estos archivos por las fotos reales (mismo nombre).
   couplePhoto: 'assets/img/pareja.jpg',
-  dogPhoto: 'assets/img/perro.jpg',
+  dogPhoto: 'assets/img/perro.jpg',        // la foto que se toca en el juego
+  bubblePhoto: 'assets/img/perro-burbuja.jpg', // la burbuja que sale al tocar
 
   // Base de datos compartida (Supabase). Si se deja vacío, la web funciona en
   // "modo local": todo se guarda solo en el dispositivo (útil para probar).

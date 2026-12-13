@@ -8,7 +8,7 @@ juego de clicks con el perro y panel de administración.
 ```
 index.html
 styles/main.css
-assets/img/            ← pon aquí pareja.jpg y perro.jpg (fotos reales)
+assets/img/            pareja.jpg, perro.jpg (juego) y perro-burbuja.jpg (burbujas)
 lib/jszip.min.js       ← genera el .zip del álbum
 supabase/schema.sql    ← base de datos compartida
 src/
@@ -43,7 +43,7 @@ organizadas en carpetas por invitado.
 
 ## Puesta en marcha
 
-1. **Fotos**: copia `pareja.jpg` y `perro.jpg` en `assets/img/` (mientras no estén, se ve una ilustración).
+1. **Fotos**: ya están en `assets/img/`. Para cambiarlas, sustituye el archivo manteniendo el nombre.
 2. **Base de datos compartida** (gratis): crea un proyecto en [supabase.com](https://supabase.com),
    abre *SQL Editor*, pega `supabase/schema.sql` y pulsa *Run*. Después, en
    *Project Settings → API*, copia la *Project URL* y la clave *anon public* en `src/config.js`.

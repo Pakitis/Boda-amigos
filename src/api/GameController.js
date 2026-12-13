@@ -38,6 +38,9 @@ export class GameController {
     dogBtn.addEventListener('pointerdown', (e) => this.hit(e, dogBtn));
     dogBtn.addEventListener('contextmenu', (e) => e.preventDefault());
 
+    // Precarga la burbuja para que salga desde el primer toque.
+    new Image().src = this.config.bubblePhoto;
+
     this.load();
     this.interval = setInterval(() => this.load(), 4000);
   }
@@ -60,7 +63,7 @@ export class GameController {
     bubble.style.setProperty('--dx', `${(Math.random() - 0.5) * 90}px`);
     bubble.style.setProperty('--rot', `${(Math.random() - 0.5) * 50}deg`);
     bubble.style.setProperty('--size', `${34 + Math.random() * 18}px`);
-    bubble.innerHTML = img(this.config.dogPhoto, 'alt=""');
+    bubble.innerHTML = img(this.config.bubblePhoto, 'alt=""');
     document.body.appendChild(bubble);
     bubble.addEventListener('animationend', () => bubble.remove());
 
