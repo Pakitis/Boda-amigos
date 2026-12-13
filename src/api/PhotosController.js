@@ -10,25 +10,27 @@ export class PhotosController {
   render(root) {
     this.root = root;
     root.innerHTML = `
-      <section class="page">
+      <section class="page photos-page">
         <header class="page-head">
           <p class="eyebrow">Álbum compartido</p>
-          <h1 class="title">Fotos de la boda</h1>
-          <p class="lead">Sube las fotos que vayas haciendo. Aparecerán con tu nombre para que todos las vean.</p>
+          <h1 class="title">Nuestros momentos</h1>
+          <p class="stats" id="stats"></p>
         </header>
-
-        <label class="upload">
-          <input type="file" accept="image/*" multiple hidden>
-          <span class="upload-icon">＋</span>
-          <span><b>Subir fotos</b><small>Puedes elegir varias a la vez</small></span>
-        </label>
-        <div class="progress" hidden><div class="progress-bar"></div><small></small></div>
 
         <div class="chips">
           <button class="chip active" data-filter="all">Todas</button>
           <button class="chip" data-filter="mine">Mis fotos</button>
         </div>
-        <div class="gallery" id="gallery"><div class="loader"></div></div>
+        <div class="masonry" id="gallery"><div class="loader"></div></div>
+
+        <label class="fab" aria-label="Subir fotos">
+          <input type="file" accept="image/*" multiple hidden>
+          <svg class="fab-ring" viewBox="0 0 72 72" aria-hidden="true">
+            <circle cx="36" cy="36" r="33" pathLength="100"></circle>
+          </svg>
+          <span class="fab-plus">+</span>
+          <span class="fab-count"></span>
+        </label>
       </section>`;
 
     $('input[type=file]', root).addEventListener('change', (e) => this.upload([...e.target.files], e.target));
@@ -43,18 +45,26 @@ export class PhotosController {
     });
 
     this.load();
-    this.interval = setInterval(() => this.load(), 20_000); // ver fotos nuevas de otros invitados
+    this.interval = setInterval(() => this.load(), 15_000); // ver fotos nuevas de otros invitados
   }
 
   destroy() { clearInterval(this.interval); }
 
   async load() {
+    if (this.uploading) return;
     try {
-      this.photos = await this.photoService.list();
+      const photos = await this.photoService.list();
+      // Evita repintar (y que parpadee) si no ha cambiado nada.
+      const key = photos.map((p) => p.id).join();
+      if (key === this.lastKey) return;
+      this.lastKey = key;
+      this.photos = photos;
       this.draw();
     } catch (e) {
       console.error(e);
-      $('#gallery', this.root).innerHTML = `<p class="empty">No se pudieron cargar las fotos. Revisa tu conexión.</p>`;
+      if (!this.photos.length) {
+        $('#gallery', this.root).innerHTML = `<p class="empty">No se pudieron cargar las fotos. Revisa tu conexión.</p>`;
+      }
     }
   }
 
@@ -65,32 +75,49 @@ export class PhotosController {
   }
 
   draw() {
-    const list = this.visible();
     const gallery = $('#gallery', this.root);
     if (!gallery) return;
+    const people = new Set(this.photos.map((p) => p.uploadedBy)).size;
+    $('#stats', this.root).innerHTML = this.photos.length
+      ? `<span>📸 ${this.photos.length} ${this.photos.length === 1 ? 'foto' : 'fotos'}</span><span>💕 ${people} ${people === 1 ? 'invitado' : 'invitados'}</span>`
+      : '<span>Comparte lo que vives hoy con todos</span>';
+
+    const list = this.visible();
     gallery.innerHTML = list.length
-      ? list.map((p) => `
-          <button class="photo" data-id="${esc(p.id)}">
-            <img src="${esc(p.thumbUrl)}" loading="lazy" alt="Foto de ${esc(p.uploadedByName)}">
-            <span class="by">${esc(p.uploadedByName)}</span>
+      ? list.map((p, i) => `
+          <button class="m-item" data-id="${esc(p.id)}" style="--i:${Math.min(i, 12)}">
+            <img src="${esc(p.thumbUrl)}" loading="lazy" alt="Foto de ${esc(p.uploadedByName)}" onload="this.parentNode.classList.add('ready')">
+            <span class="m-meta">
+              <span class="m-avatar">${esc(p.uploadedByName.charAt(0).toUpperCase())}</span>
+              <span class="m-name">${esc(p.uploadedByName)}</span>
+            </span>
           </button>`).join('')
-      : `<p class="empty">${this.filter === 'mine' ? 'Aún no has subido ninguna foto.' : 'Todavía no hay fotos. ¡Sé el primero en subir una! 📷'}</p>`;
+      : `<div class="empty-state">
+           <div class="empty-icon">📷</div>
+           <b>${this.filter === 'mine' ? 'Aún no has subido fotos' : 'El álbum está esperando'}</b>
+           <p>Toca el <span class="mini-plus">+</span> de abajo para añadir tus fotos.</p>
+         </div>`;
   }
 
   async upload(files, input) {
     if (!files.length) return;
-    const bar = $('.progress', this.root);
-    bar.hidden = false;
+    const fab = $('.fab', this.root);
+    const ring = $('.fab-ring circle', fab);
+    const count = $('.fab-count', fab);
+    this.uploading = true;
+    fab.classList.add('busy');
     const setProgress = (done, total) => {
-      $('.progress-bar', bar).style.width = `${Math.round((done / total) * 100)}%`;
-      $('small', bar).textContent = `Subiendo ${Math.min(done + 1, total)} de ${total}…`;
+      ring.style.strokeDashoffset = 100 - (done / total) * 100;
+      count.textContent = `${done}/${total}`;
     };
     setProgress(0, files.length);
     const { uploaded, failed } = await this.photoService.upload(files, setProgress);
-    bar.hidden = true;
+    fab.classList.remove('busy');
     input.value = '';
+    this.uploading = false;
     if (uploaded) toast(uploaded === 1 ? '¡Foto subida! 💕' : `¡${uploaded} fotos subidas! 💕`, 'ok');
     if (failed) toast(`${failed} foto(s) no se pudieron subir.`, 'error');
+    this.lastKey = null;
     await this.load();
   }
 
