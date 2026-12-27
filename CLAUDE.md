@@ -22,3 +22,13 @@ src/
 - `api` solo recibe la petición o interacción, llama a `service` y devuelve o pinta el resultado.
 - Las implementaciones se eligen en un único punto de arranque (p. ej. `main`), para poder cambiar
   la base de datos sin tocar el resto.
+
+## Base de datos (Supabase)
+
+- Proyecto: `boda`, ref `mpxpodphmnrjkjlxrlaz` (https://mpxpodphmnrjkjlxrlaz.supabase.co).
+- La web usa la clave pública (`src/config.js`); el esquema completo está en `supabase/schema.sql`.
+- Administración total: el entorno en la nube inyecta un token de Supabase para `api.supabase.com`
+  (no hay que pasarlo ni guardarlo en ningún archivo). SQL con la Management API:
+  `curl -X POST https://api.supabase.com/v1/projects/mpxpodphmnrjkjlxrlaz/database/query -H "Content-Type: application/json" -d '{"query":"select ..."}'`
+- Tablas: `guests` (contraseñas con bcrypt), `sessions`, `photos`, `scores`; fotos en el bucket público `fotos`.
+- Confirma con el usuario antes de borrar datos o cambiar tablas: es la boda real.
