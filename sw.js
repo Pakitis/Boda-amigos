@@ -2,13 +2,30 @@
 // - Web (HTML, JS, CSS, imágenes propias): primero la red; si no hay cobertura, la copia guardada.
 // - Fotos del álbum (nombres únicos, nunca cambian): primero la copia guardada → se ven al instante
 //   y no se gastan datos ni el límite de descarga de Supabase en volver a bajarlas.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP = `boda-app-${VERSION}`;
 const THUMBS = `boda-mini-${VERSION}`;
 const FULL = `boda-fotos-${VERSION}`;
 const LIMITS = { [THUMBS]: 1500, [FULL]: 120 }; // nº máximo de fotos guardadas en el móvil
 
-self.addEventListener('install', () => self.skipWaiting());
+// Al instalarse guarda ya toda la web (la lista sale del propio index.html), así funciona
+// sin cobertura desde la primera visita.
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(APP);
+    try {
+      const res = await fetch('./', { cache: 'no-cache' });
+      const html = await res.clone().text();
+      await cache.put('./', res);
+      const assets = [...html.matchAll(/<link[^>]+href="([^"]+)"/g)]
+        .map((m) => m[1])
+        .filter((href) => !href.startsWith('http') && !href.startsWith('data:'));
+      const images = ['assets/img/perro.webp', 'assets/img/perro-burbuja.webp'];
+      await cache.addAll([...new Set([...assets, ...images])]);
+    } catch { /* sin conexión durante la instalación: se irá guardando al navegar */ }
+    await self.skipWaiting();
+  })());
+});
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
