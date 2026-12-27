@@ -157,6 +157,23 @@ begin
   on conflict (username) do update set clicks = public.scores.clicks + least(p_amount, 500);
 end $$;
 
+-- ───────────── Permisos de la API ─────────────
+-- Explícitos, por si el proyecto se creó sin "Grant API access to new tables automatically".
+grant usage on schema public to anon, authenticated;
+grant select on public.photos, public.scores to anon, authenticated;
+revoke all on public.guests, public.sessions from anon, authenticated;
+grant execute on function
+  public.login(text, text),
+  public.whoami(uuid),
+  public.logout(uuid),
+  public.list_guests(uuid),
+  public.add_guest(uuid, text, text, text, boolean),
+  public.remove_guest(uuid, text),
+  public.add_photo(uuid, text, text),
+  public.delete_photo(uuid, uuid),
+  public.add_clicks(uuid, int)
+to anon, authenticated;
+
 -- ───────────── Almacenamiento de fotos ─────────────
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('fotos', 'fotos', true, 10485760, array['image/jpeg'])
