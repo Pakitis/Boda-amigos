@@ -46,7 +46,9 @@ organizadas en carpetas por invitado.
 1. **Fotos**: ya están en `assets/img/`. Para cambiarlas, sustituye el archivo manteniendo el nombre.
 2. **Base de datos compartida** (gratis): crea un proyecto en [supabase.com](https://supabase.com),
    abre *SQL Editor*, pega `supabase/schema.sql` y pulsa *Run*. Después, en
-   *Project Settings → API*, copia la *Project URL* y la clave *anon public* en `src/config.js`.
+   *Project Settings → API Keys*, copia la *Project URL* y la clave *publishable* (o la antigua *anon*) en `src/config.js`.
+   Si el SQL muestra el aviso "CREA LA REGLA A MANO": *Storage → Policies → fotos → New policy →
+   For full customization*, operación **INSERT**, rol **anon**, y en la condición `bucket_id = 'fotos'`.
    Sin este paso la web funciona en **modo prueba** (los datos solo se guardan en ese móvil).
 3. **Publicar**: GitHub → *Settings → Pages* → rama `main`, carpeta `/ (root)`.
    La web necesita servirse por http(s) (no funciona abriendo `index.html` como archivo).

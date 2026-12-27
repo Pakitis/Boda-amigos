@@ -26,6 +26,6 @@ export const CONFIG = {
   // "modo local": todo se guarda solo en el dispositivo (útil para probar).
   supabase: {
     url: '',      // p. ej. 'https://abcdxyz.supabase.co'
-    anonKey: '',  // la clave "anon public" del proyecto
+    anonKey: '',  // la clave "publishable" (sb_publishable_...) o la antigua "anon" (eyJ...)
   },
 };

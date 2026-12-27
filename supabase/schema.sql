@@ -162,9 +162,16 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('fotos', 'fotos', true, 10485760, array['image/jpeg'])
 on conflict (id) do nothing;
 
-drop policy if exists "subir fotos boda" on storage.objects;
-create policy "subir fotos boda" on storage.objects
-  for insert to anon, authenticated with check (bucket_id = 'fotos');
+-- Algunos proyectos no permiten crear esta regla desde el SQL Editor. Si sale el aviso
+-- "CREA LA REGLA A MANO", créala en Storage → Policies (ver README).
+do $$
+begin
+  drop policy if exists "subir fotos boda" on storage.objects;
+  create policy "subir fotos boda" on storage.objects
+    for insert to anon, authenticated with check (bucket_id = 'fotos');
+exception when insufficient_privilege then
+  raise warning 'CREA LA REGLA A MANO: Storage → Policies → fotos → New policy → INSERT para anon';
+end $$;
 
 -- ───────────── Administradores iniciales (contraseña: boda2027) ─────────────
 insert into public.guests(username, name, password_hash, is_admin) values

@@ -2,7 +2,11 @@
 export class SupabaseApi {
   constructor({ url, anonKey }) {
     this.url = url.replace(/\/$/, '');
-    this.headers = { apikey: anonKey, Authorization: `Bearer ${anonKey}` };
+    // Claves antiguas (JWT "eyJ...") van también en Authorization; las nuevas
+    // ("sb_publishable_...") solo en la cabecera apikey.
+    this.headers = anonKey.startsWith('eyJ')
+      ? { apikey: anonKey, Authorization: `Bearer ${anonKey}` }
+      : { apikey: anonKey };
   }
 
   async #request(path, { method = 'GET', body, headers = {}, keepalive = false } = {}) {
