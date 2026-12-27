@@ -39,10 +39,10 @@ export class LocalPhotoRepository extends PhotoRepository {
     return { photos: index.length, people: new Set(index.map((m) => m.uploadedBy)).size };
   }
 
-  async add(token, { full, thumb, width, height }) {
+  async add(token, { id = crypto.randomUUID(), full, thumb, width, height }) {
     const user = await this.users.resume(token);
     if (!user) throw new Error('Sesión caducada.');
-    const id = crypto.randomUUID();
+    if (((await LocalDatabase.get('photos')) || []).some((p) => p.id === id)) return; // ya subida
     await LocalDatabase.set(`photo:${id}`, full);
     await LocalDatabase.set(`thumb:${id}`, thumb);
     const index = (await LocalDatabase.get('photos')) || [];

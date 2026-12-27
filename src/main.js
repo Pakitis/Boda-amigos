@@ -1,6 +1,7 @@
 // Punto de entrada: construye las dependencias (capa data → service → api) y arranca la app.
 import { CONFIG } from './config.js';
 import { SupabaseApi } from './data/source/SupabaseApi.js';
+import { SupabaseRealtime } from './data/source/SupabaseRealtime.js';
 import { SupabaseUserRepository } from './data/repository/SupabaseUserRepository.js';
 import { SupabasePhotoRepository } from './data/repository/SupabasePhotoRepository.js';
 import { SupabaseScoreRepository } from './data/repository/SupabaseScoreRepository.js';
@@ -9,12 +10,14 @@ import { LocalUserRepository } from './data/repository/LocalUserRepository.js';
 import { LocalPhotoRepository } from './data/repository/LocalPhotoRepository.js';
 import { LocalScoreRepository } from './data/repository/LocalScoreRepository.js';
 import { LocalWifiRepository } from './data/repository/LocalWifiRepository.js';
+import { IndexedDbUploadQueueRepository } from './data/repository/IndexedDbUploadQueueRepository.js';
 import { AuthService } from './service/AuthService.js';
 import { PhotoService } from './service/PhotoService.js';
 import { GameService } from './service/GameService.js';
 import { GuestService } from './service/GuestService.js';
 import { WeddingService } from './service/WeddingService.js';
 import { WifiService } from './service/WifiService.js';
+import { UploadService } from './service/UploadService.js';
 import { AppController } from './api/AppController.js';
 
 function createRepositories() {
@@ -24,7 +27,7 @@ function createRepositories() {
     return {
       localMode: false,
       users: new SupabaseUserRepository(api),
-      photos: new SupabasePhotoRepository(api),
+      photos: new SupabasePhotoRepository(api, new SupabaseRealtime({ url, anonKey })),
       scores: new SupabaseScoreRepository(api),
       wifi: new SupabaseWifiRepository(api),
     };
@@ -42,6 +45,7 @@ function createRepositories() {
 const repos = createRepositories();
 const wedding = new WeddingService(CONFIG);
 const auth = new AuthService(repos.users);
+const uploadService = new UploadService(new IndexedDbUploadQueueRepository(), repos.photos, auth);
 
 const app = new AppController({
   config: CONFIG,
@@ -49,6 +53,7 @@ const app = new AppController({
   wedding,
   auth,
   photoService: new PhotoService(repos.photos, auth, wedding),
+  uploadService,
   gameService: new GameService(repos.scores, auth),
   guestService: new GuestService(repos.users, auth),
   wifiService: new WifiService(repos.wifi, auth, CONFIG),

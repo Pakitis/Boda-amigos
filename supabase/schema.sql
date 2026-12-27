@@ -244,3 +244,14 @@ on conflict (username) do nothing;
 insert into public.scores(username, name)
 select username, name from public.guests
 on conflict (username) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- Tiempo real: el álbum se actualiza solo cuando alguien sube o borra una foto.
+-- ---------------------------------------------------------------------------
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'photos') then
+    alter publication supabase_realtime add table public.photos;
+  end if;
+end $$;

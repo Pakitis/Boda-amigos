@@ -90,3 +90,12 @@ no en el código). En **Inicio** los invitados con sesión ven una tarjeta con:
 - `sw.js` guarda en el móvil la web y hasta 1.500 miniaturas: las visitas siguientes son casi instantáneas,
   funciona con mala cobertura y se gasta menos del límite de descarga del plan gratuito de Supabase (5 GB/mes).
 - Plan gratuito de Supabase: 1 GB de almacenamiento ≈ 4.000-5.000 fotos.
+
+## Sin conexión y en tiempo real
+
+- Al elegir fotos aparecen al momento en el álbum y se suben en segundo plano (2 a la vez).
+- Sin cobertura se guardan en el móvil y se suben solas al volver la conexión, aunque se cierre la web.
+  Los clicks del juego hechos sin conexión tampoco se pierden.
+- Con la sesión ya iniciada, la web abre sin conexión (la primera entrada sí necesita internet).
+- El álbum se actualiza solo y al instante cuando cualquiera sube o borra una foto
+  (Supabase Realtime sobre la tabla `photos`, ver el final de `supabase/schema.sql`).

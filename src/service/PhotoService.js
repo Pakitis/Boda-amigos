@@ -1,7 +1,5 @@
-import { compressImage } from './ImageCompressor.js';
 import { loadLibrary } from './LibraryLoader.js';
 
-const UPLOAD_PARALLEL = 3;
 const DOWNLOAD_PARALLEL = 6;
 const ZIP_PART = 200;
 
@@ -22,24 +20,8 @@ export class PhotoService {
 
   stats() { return this.photos.stats(); }
 
-  /** Sube varias fotos a la vez (3 en paralelo); `onProgress(hechas, total)` para el progreso. */
-  async upload(files, onProgress = () => {}) {
-    let done = 0, failed = 0, next = 0;
-    const worker = async () => {
-      while (next < files.length) {
-        const file = files[next++];
-        try {
-          await this.photos.add(this.auth.token, await compressImage(file));
-        } catch (e) {
-          console.error(e);
-          failed++;
-        }
-        onProgress(++done, files.length);
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(UPLOAD_PARALLEL, files.length) }, worker));
-    return { uploaded: done - failed, failed };
-  }
+  /** Cambios en directo del álbum (fotos nuevas o borradas por cualquiera). */
+  subscribe(listener) { return this.photos.subscribe(listener); }
 
   async remove(photoId) {
     if (!this.auth.isAdmin) throw new Error('Solo los administradores pueden borrar fotos.');

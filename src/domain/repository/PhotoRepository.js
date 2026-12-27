@@ -12,9 +12,17 @@ export class PhotoRepository {
   async page(options) { throw new Error('not implemented'); }
   /** @returns {Promise<{photos:number, people:number}>} */
   async stats() { throw new Error('not implemented'); }
-  /** @param {{full:Blob, thumb:Blob, width:number, height:number}} images */
+  /**
+   * @param {{id?:string, full:Blob, thumb:Blob, width:number, height:number}} images
+   *   Con el mismo id, repetir la subida no duplica la foto (para reintentos sin conexión).
+   */
   async add(token, images) { throw new Error('not implemented'); }
   async remove(token, photoId) { throw new Error('not implemented'); }
+  /**
+   * Escucha cambios en directo. `listener({type:'added', photo})` o `listener({type:'removed', id})`.
+   * @returns {() => void} para dejar de escuchar
+   */
+  subscribe(listener) { return () => {}; }
   /** @returns {Promise<Blob>} la foto a tamaño completo */
   async download(photo) { throw new Error('not implemented'); }
 }

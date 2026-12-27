@@ -6,7 +6,7 @@ const COLUMNS = 'id,path,thumb_path,uploaded_by,uploaded_by_name,created_at,widt
 const ext = (blob) => (blob.type === 'image/webp' ? 'webp' : 'jpg');
 
 export class SupabasePhotoRepository extends PhotoRepository {
-  constructor(api) { super(); this.api = api; }
+  constructor(api, realtime) { super(); this.api = api; this.realtime = realtime; }
 
   #toPhoto(r) {
     return new Photo({
@@ -34,13 +34,25 @@ export class SupabasePhotoRepository extends PhotoRepository {
     return (await this.api.rpc('photo_stats')) || { photos: 0, people: 0 };
   }
 
-  async add(token, { full, thumb, width, height }) {
-    const id = crypto.randomUUID();
+  async add(token, { id = crypto.randomUUID(), full, thumb, width, height }) {
     const path = `${id}.${ext(full)}`;
     const thumbPath = `${id}_mini.${ext(thumb)}`;
-    await Promise.all([this.api.upload(BUCKET, path, full), this.api.upload(BUCKET, thumbPath, thumb)]);
+    // Si un intento anterior se cortó a medias, el archivo ya existe: no es un error.
+    const upload = (p, blob) => this.api.upload(BUCKET, p, blob).catch((e) => {
+      if (!/exists|duplicate/i.test(e.message)) throw e;
+    });
+    await Promise.all([upload(path, full), upload(thumbPath, thumb)]);
     await this.api.rpc('add_photo', {
       p_token: token, p_path: path, p_thumb_path: thumbPath, p_width: width, p_height: height,
+    });
+  }
+
+  /** Avisa al instante cuando alguien sube o borra una foto. */
+  subscribe(listener) {
+    if (!this.realtime) return () => {};
+    return this.realtime.subscribe('photos', ({ type, record, old }) => {
+      if (type === 'INSERT' && record) listener({ type: 'added', photo: this.#toPhoto(record) });
+      if (type === 'DELETE' && old?.id) listener({ type: 'removed', id: old.id });
     });
   }
 

@@ -25,8 +25,12 @@ async function tx(mode, fn) {
   });
 }
 
+// Las escrituras van en fila para que dos cambios seguidos de la misma lista no se pisen.
+let queue = Promise.resolve();
+const serial = (fn) => (queue = queue.then(fn, fn));
+
 export const LocalDatabase = {
   get: (key) => tx('readonly', (s) => s.get(key)),
-  set: (key, value) => tx('readwrite', (s) => s.put(value, key)),
-  delete: (key) => tx('readwrite', (s) => s.delete(key)),
+  set: (key, value) => serial(() => tx('readwrite', (s) => s.put(value, key))),
+  delete: (key) => serial(() => tx('readwrite', (s) => s.delete(key))),
 };

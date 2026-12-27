@@ -543,3 +543,21 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 .zip-parts { display: flex; flex-direction: column; gap: 10px; }
 .zip-parts:empty { display: none; }
 .link { background: none; border: 0; padding: 0; color: #8b74c4; font-weight: 700; text-decoration: underline; }
+
+/* ---- Subidas en segundo plano / sin conexión ---- */
+.offline-note {
+  margin: 0 0 12px; padding: 10px 14px; border-radius: 14px;
+  background: #fff4e0; color: #8a5a14; font-size: .85rem; text-align: center;
+}
+.m-item.is-pending img { filter: saturate(.85); }
+.m-state {
+  position: absolute; top: 8px; left: 8px; right: 8px; padding: 4px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, .88); color: #6b5a66; font-size: .7rem; font-weight: 600;
+  text-align: center; backdrop-filter: blur(4px);
+}
+.m-state.ok { color: #3f8a5c; }
+.fab-badge {
+  position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px;
+  border-radius: 11px; background: #e98aa6; color: #fff; font-size: .75rem; font-weight: 700;
+  display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
+}

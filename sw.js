@@ -2,7 +2,7 @@
 // - Web (HTML, JS, CSS, imágenes propias): primero la red; si no hay cobertura, la copia guardada.
 // - Fotos del álbum (nombres únicos, nunca cambian): primero la copia guardada → se ven al instante
 //   y no se gastan datos ni el límite de descarga de Supabase en volver a bajarlas.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const APP = `boda-app-${VERSION}`;
 const THUMBS = `boda-mini-${VERSION}`;
 const FULL = `boda-fotos-${VERSION}`;

@@ -22,7 +22,11 @@ export class AppController {
 
   async start(root) {
     this.root = root;
-    await this.deps.auth.restore();
+    // Entra al momento con la sesión guardada (también sin conexión); si el servidor
+    // dice luego que ya no vale, vuelve a la pantalla de entrada.
+    // La cola de subidas no debe retrasar la entrada: como mucho se espera un instante.
+    const queue = this.deps.uploadService.start();
+    await Promise.all([this.deps.auth.restore(() => this.route()), Promise.race([queue, new Promise((r) => setTimeout(r, 800))])]);
     this.route();
   }
 
@@ -33,7 +37,7 @@ export class AppController {
   route() {
     this.current?.destroy?.();
     if (!this.deps.auth.user) {
-      this.current = new LoginController({ ...this.deps, onLogin: () => { location.hash = '#inicio'; this.route(); } });
+      this.current = new LoginController({ ...this.deps, onLogin: () => { location.hash = '#inicio'; this.route(); this.deps.uploadService.process(); } });
       this.current.render(this.root);
       return;
     }
@@ -61,10 +65,15 @@ export class AppController {
           </a>`).join('')}
       </nav>`;
     $('#logout', this.root).addEventListener('click', async () => {
-      if (!(await confirmDialog('¿Cerrar sesión?', { ok: 'Salir' }))) return;
+      const pending = this.deps.uploadService.pendingFor(auth.user.username).length;
+      const ask = pending
+        ? `Tienes ${pending} foto(s) sin subir todavía. Se subirán cuando vuelvas a entrar. ¿Cerrar sesión?`
+        : '¿Cerrar sesión?';
+      if (!(await confirmDialog(ask, { ok: 'Salir' }))) return;
       await this.deps.gameService.flush();
       await auth.logout();
       this.route();
+      this.deps.uploadService.process();
     });
   }
 }
