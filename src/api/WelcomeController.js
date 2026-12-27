@@ -28,7 +28,7 @@ export class WelcomeController {
 
         <div class="card info">
           <div class="info-row"><span class="info-icon pink">📅</span><div><small>Fecha</small><b>${esc(wedding.formattedDate())}</b></div></div>
-          <div class="info-row"><span class="info-icon mint">🕕</span><div><small>Hora</small><b>${esc(wedding.formattedTime())}</b></div></div>
+          <div class="info-row"><span class="info-icon mint">🕦</span><div><small>Hora</small><b>${esc(wedding.formattedTime())}</b></div></div>
           ${place}
         </div>
 

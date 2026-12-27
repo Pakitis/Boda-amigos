@@ -5,7 +5,7 @@ export const CONFIG = {
   coupleNames: 'Miriam & Alan',
 
   // Fecha y hora de la ceremonia (hora local).
-  weddingDate: '2027-06-12T18:00:00',
+  weddingDate: '2027-06-12T11:30:00',
 
   // A partir de este momento los administradores pueden descargar el ZIP con todas las fotos.
   weddingEnd: '2027-06-13T06:00:00',
