@@ -1,5 +1,6 @@
 import { esc, $, confirmDialog } from './ui.js';
 import { LoginController } from './LoginController.js';
+import { RegisterController } from './RegisterController.js';
 import { WelcomeController } from './WelcomeController.js';
 import { PhotosController } from './PhotosController.js';
 import { GameController } from './GameController.js';
@@ -36,6 +37,17 @@ export class AppController {
 
   route() {
     this.current?.destroy?.();
+    // Enlace de invitación (#registro/código): si ya hay sesión, se entra directamente.
+    const code = this.deps.inviteService.codeFromUrl();
+    if (code && this.deps.auth.user) history.replaceState(null, '', '#inicio');
+    if (code && !this.deps.auth.user) {
+      this.current = new RegisterController({
+        ...this.deps, code,
+        onDone: () => { history.replaceState(null, '', '#inicio'); this.route(); this.deps.uploadService.process(); },
+      });
+      this.current.render(this.root);
+      return;
+    }
     if (!this.deps.auth.user) {
       this.current = new LoginController({ ...this.deps, onLogin: () => { location.hash = '#inicio'; this.route(); this.deps.uploadService.process(); } });
       this.current.render(this.root);

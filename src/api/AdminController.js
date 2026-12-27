@@ -3,8 +3,8 @@ import { esc, $, toast, confirmDialog } from './ui.js';
 const DEFAULT_PASSWORD = 'boda2027';
 
 export class AdminController {
-  constructor({ auth, wedding, guestService, photoService, wifiService }) {
-    Object.assign(this, { auth, wedding, guestService, photoService, wifiService });
+  constructor({ auth, wedding, guestService, photoService, wifiService, inviteService }) {
+    Object.assign(this, { auth, wedding, guestService, photoService, wifiService, inviteService });
   }
 
   render(root) {
@@ -50,7 +50,13 @@ export class AdminController {
         </div>
 
         <div class="card">
-          <h2 class="card-title">💌 Añadir invitado</h2>
+          <h2 class="card-title">🔗 Enlace de invitación</h2>
+          <p class="muted">Compártelo por WhatsApp o enseña el QR: cada invitado se registra solo con su nombre y contraseña.</p>
+          <div id="invite"><div class="loader"></div></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">💌 Añadir invitado a mano</h2>
           <form id="guest-form" class="stack" novalidate>
             <label class="field light"><span>Nombre</span><input name="name" placeholder="p. ej. Lucía Pérez" autocomplete="off"></label>
             <label class="field light"><span>Usuario</span><input name="username" placeholder="se genera solo" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
@@ -75,6 +81,11 @@ export class AdminController {
 
     this.bindGuestForm();
     this.bindWifiForm();
+    this.loadInvite();
+    $('#invite', root).addEventListener('click', (e) => {
+      const action = e.target.closest('[data-invite]')?.dataset.invite;
+      if (action) this.inviteAction(action);
+    });
     $('#zip', root).addEventListener('click', () => this.prepareZip());
     $('#zip-parts', root).addEventListener('click', (e) => {
       const btn = e.target.closest('[data-part]');
@@ -91,6 +102,75 @@ export class AdminController {
     this.loadGuests();
     this.modPhotos = [];
     this.loadPhotos();
+  }
+
+  async loadInvite() {
+    try {
+      this.renderInvite(await this.inviteService.current());
+    } catch (e) {
+      $('#invite', this.root).innerHTML = `<p class="muted">No se pudo cargar el enlace: ${esc(e.message)}</p>`;
+    }
+  }
+
+  renderInvite(link) {
+    this.inviteLink = link;
+    const box = $('#invite', this.root);
+    if (!box) return;
+    if (!link) {
+      box.innerHTML = `
+        <p class="muted">No hay ningún enlace activo.</p>
+        <button class="btn btn-primary btn-block" data-invite="renew">Crear enlace de invitación</button>`;
+      return;
+    }
+    box.innerHTML = `
+      <div class="invite-link" data-invite="copy" title="Copiar">${esc(link)}</div>
+      <div class="row-btns">
+        <button class="btn btn-primary" data-invite="share">📤 Compartir</button>
+        <button class="btn btn-soft" data-invite="copy">📋 Copiar</button>
+      </div>
+      <details class="wifi-qr invite-qr">
+        <summary>Ver código QR para imprimir o enseñar</summary>
+        <div class="qr-box" id="invite-qr"><div class="loader"></div></div>
+      </details>
+      <div class="row-btns invite-danger">
+        <button class="btn btn-soft" data-invite="renew">🔄 Cambiar</button>
+        <button class="btn btn-soft" data-invite="disable">⛔ Desactivar</button>
+      </div>
+      <small class="muted">Al cambiarlo o desactivarlo, el enlace anterior deja de funcionar. Los ya registrados siguen entrando.</small>`;
+    $('.invite-qr', box).addEventListener('toggle', async (e) => {
+      if (!e.target.open || this.inviteQrDone) return;
+      this.inviteQrDone = true;
+      $('#invite-qr', box).innerHTML = await this.inviteService.qrSvg(link);
+    });
+    this.inviteQrDone = false;
+  }
+
+  async inviteAction(action) {
+    const link = this.inviteLink;
+    try {
+      if (action === 'copy') {
+        await navigator.clipboard.writeText(link);
+        toast('Enlace copiado 📋', 'ok');
+      } else if (action === 'share') {
+        const text = '¡Estás invitado! Regístrate en la web de la boda de Miriam & Alan para subir fotos y jugar 💕';
+        if (navigator.share) {
+          await navigator.share({ title: 'Boda de Miriam & Alan', text, url: link }).catch(() => {});
+        } else {
+          open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${link}`)}`, '_blank');
+        }
+      } else if (action === 'renew') {
+        if (link && !(await confirmDialog('¿Crear un enlace nuevo? El actual dejará de funcionar.', { ok: 'Cambiar' }))) return;
+        this.renderInvite(await this.inviteService.renew());
+        toast('Enlace de invitación listo 🔗', 'ok');
+      } else if (action === 'disable') {
+        if (!(await confirmDialog('¿Desactivar el enlace? Nadie más podrá registrarse con él.', { ok: 'Desactivar', danger: true }))) return;
+        await this.inviteService.disable();
+        this.renderInvite(null);
+        toast('Enlace desactivado.', 'ok');
+      }
+    } catch (e) {
+      toast(e.message, 'error');
+    }
   }
 
   bindGuestForm() {

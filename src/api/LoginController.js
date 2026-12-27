@@ -27,7 +27,7 @@ export class LoginController {
           <button class="btn btn-primary btn-block" type="submit">Entrar</button>
           <p class="form-error" aria-live="polite"></p>
         </form>
-        <p class="hint">¿No tienes usuario? Pídeselo a los novios 💌</p>
+        <p class="hint">¿No tienes usuario? Pide a los novios el enlace de invitación 💌</p>
       </section>`;
 
     const form = $('form', root);

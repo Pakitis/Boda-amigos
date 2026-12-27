@@ -586,3 +586,15 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 @keyframes menu-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .fab-badge[hidden] { display: none; }
 .fab.open { z-index: 17; }
+
+/* ---- Enlace de invitación ---- */
+.invite-link {
+  margin: 4px 0 12px; padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  background: #f8f1f6; color: #6b5a66; font-size: .85rem; word-break: break-all;
+  border: 1px dashed #e3c9d8;
+}
+.invite-qr { margin-top: 12px; }
+.invite-danger { margin-top: 12px; }
+.invite-danger .btn { font-size: .85rem; }
+.register-msg { margin: 0 0 14px; text-align: center; color: #6b5a66; }
+.invite-danger .btn { flex: 1; }

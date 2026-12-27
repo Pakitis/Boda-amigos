@@ -28,6 +28,9 @@ export class AuthService {
     return session.user;
   }
 
+  /** Deja iniciada una sesión obtenida por otra vía (p. ej. al registrarse con invitación). */
+  start(session) { this.#save(session.token, session.user); }
+
   /**
    * Recupera la sesión guardada al abrir la web. Si hay una guardada, entra al momento
    * (también sin conexión) y la comprueba en segundo plano; `onInvalid` se llama si el

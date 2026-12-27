@@ -1,5 +1,5 @@
 import { Wifi } from '../domain/model/Wifi.js';
-import { loadLibrary } from './LibraryLoader.js';
+import { qrSvg } from './QrService.js';
 
 const escQr = (s) => String(s).replace(/([\\;,:"])/g, '\\$1');
 const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -37,15 +37,8 @@ export class WifiService {
     return `WIFI:T:${wifi.security};S:${escQr(wifi.ssid)};${wifi.isOpen ? '' : `P:${escQr(wifi.password)};`};`;
   }
 
-  /** Imagen SVG del código QR (la librería se descarga solo la primera vez que se pide). */
-  async qrSvg(wifi) {
-    const qrcode = await loadLibrary('lib/qrcode.js', 'qrcode');
-    qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8']; // admite tildes y ñ
-    const qr = qrcode(0, 'M');
-    qr.addData(this.qrText(wifi), 'Byte');
-    qr.make();
-    return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
-  }
+  /** Imagen SVG del código QR para conectarse. */
+  qrSvg(wifi) { return qrSvg(this.qrText(wifi)); }
 
   /** Perfil de configuración de Apple: al abrirlo en iPhone se instala el WiFi y se conecta solo. */
   appleProfile(wifi) {

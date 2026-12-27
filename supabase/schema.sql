@@ -255,3 +255,63 @@ begin
     alter publication supabase_realtime add table public.photos;
   end if;
 end $$;
+-- ---------------------------------------------------------------------------
+-- Enlace de invitación: los invitados se registran solos con el enlace que comparten los novios.
+-- El código se guarda en public.settings (clave 'invite'); cambiarlo invalida el enlace anterior.
+-- ---------------------------------------------------------------------------
+create or replace function public.get_invite(p_token uuid)
+returns text language plpgsql stable security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  return (select value->>'code' from public.settings where key = 'invite');
+end $$;
+
+create or replace function public.new_invite(p_token uuid)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare c text := encode(gen_random_bytes(6), 'hex');
+begin
+  perform private.require_admin(p_token);
+  insert into public.settings(key, value) values ('invite', json_build_object('code', c)::jsonb)
+  on conflict (key) do update set value = excluded.value;
+  return c;
+end $$;
+
+create or replace function public.disable_invite(p_token uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  delete from public.settings where key = 'invite';
+end $$;
+
+create or replace function public.check_invite(p_code text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.settings where key = 'invite' and value->>'code' = p_code);
+$$;
+
+-- Crea el invitado (nunca administrador) y deja la sesión iniciada.
+create or replace function public.register_guest(p_code text, p_username text, p_name text, p_password text)
+returns json language plpgsql security definer set search_path = public, extensions as $$
+declare u text := lower(trim(p_username)); n text := trim(p_name); t uuid;
+begin
+  if not public.check_invite(p_code) then
+    raise exception 'El enlace de invitación ya no es válido. Pide uno nuevo a los novios.';
+  end if;
+  if n is null or length(n) < 2 or length(n) > 40 then raise exception 'Escribe tu nombre.'; end if;
+  if u !~ '^[a-z0-9._-]{2,30}$' then raise exception 'Usuario no válido (solo letras, números, . _ -).'; end if;
+  if p_password is null or length(p_password) < 4 then
+    raise exception 'La contraseña debe tener al menos 4 caracteres.';
+  end if;
+  if exists (select 1 from public.guests where username = u) then
+    raise exception 'Ese usuario ya existe, prueba con otro.';
+  end if;
+  if (select count(*) from public.guests) >= 1000 then raise exception 'No se admiten más registros.'; end if;
+  insert into public.guests(username, name, password_hash, is_admin) values (u, n, crypt(p_password, gen_salt('bf')), false);
+  insert into public.scores(username, name) values (u, n) on conflict (username) do nothing;
+  insert into public.sessions(username) values (u) returning token into t;
+  return json_build_object('token', t, 'username', u, 'name', n, 'is_admin', false);
+end $$;
+
+revoke all on function public.get_invite(uuid), public.new_invite(uuid), public.disable_invite(uuid),
+  public.check_invite(text), public.register_guest(text, text, text, text) from public;
+grant execute on function public.get_invite(uuid), public.new_invite(uuid), public.disable_invite(uuid),
+  public.check_invite(text), public.register_guest(text, text, text, text) to anon, authenticated;

@@ -6,10 +6,12 @@ import { SupabaseUserRepository } from './data/repository/SupabaseUserRepository
 import { SupabasePhotoRepository } from './data/repository/SupabasePhotoRepository.js';
 import { SupabaseScoreRepository } from './data/repository/SupabaseScoreRepository.js';
 import { SupabaseWifiRepository } from './data/repository/SupabaseWifiRepository.js';
+import { SupabaseInviteRepository } from './data/repository/SupabaseInviteRepository.js';
 import { LocalUserRepository } from './data/repository/LocalUserRepository.js';
 import { LocalPhotoRepository } from './data/repository/LocalPhotoRepository.js';
 import { LocalScoreRepository } from './data/repository/LocalScoreRepository.js';
 import { LocalWifiRepository } from './data/repository/LocalWifiRepository.js';
+import { LocalInviteRepository } from './data/repository/LocalInviteRepository.js';
 import { IndexedDbUploadQueueRepository } from './data/repository/IndexedDbUploadQueueRepository.js';
 import { AuthService } from './service/AuthService.js';
 import { PhotoService } from './service/PhotoService.js';
@@ -18,6 +20,7 @@ import { GuestService } from './service/GuestService.js';
 import { WeddingService } from './service/WeddingService.js';
 import { WifiService } from './service/WifiService.js';
 import { UploadService } from './service/UploadService.js';
+import { InviteService } from './service/InviteService.js';
 import { AppController } from './api/AppController.js';
 
 function createRepositories() {
@@ -30,6 +33,7 @@ function createRepositories() {
       photos: new SupabasePhotoRepository(api, new SupabaseRealtime({ url, anonKey })),
       scores: new SupabaseScoreRepository(api),
       wifi: new SupabaseWifiRepository(api),
+      invites: new SupabaseInviteRepository(api),
     };
   }
   const users = new LocalUserRepository();
@@ -39,12 +43,14 @@ function createRepositories() {
     photos: new LocalPhotoRepository(users),
     scores: new LocalScoreRepository(),
     wifi: new LocalWifiRepository(users),
+    invites: new LocalInviteRepository(users),
   };
 }
 
 const repos = createRepositories();
 const wedding = new WeddingService(CONFIG);
 const auth = new AuthService(repos.users);
+const guestService = new GuestService(repos.users, auth);
 const uploadService = new UploadService(new IndexedDbUploadQueueRepository(), repos.photos, auth);
 
 const app = new AppController({
@@ -55,7 +61,8 @@ const app = new AppController({
   photoService: new PhotoService(repos.photos, auth, wedding),
   uploadService,
   gameService: new GameService(repos.scores, auth),
-  guestService: new GuestService(repos.users, auth),
+  guestService,
+  inviteService: new InviteService(repos.invites, auth, guestService),
   wifiService: new WifiService(repos.wifi, auth, CONFIG),
 });
 

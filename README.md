@@ -99,3 +99,11 @@ no en el código). En **Inicio** los invitados con sesión ven una tarjeta con:
 - Con la sesión ya iniciada, la web abre sin conexión (la primera entrada sí necesita internet).
 - El álbum se actualiza solo y al instante cuando cualquiera sube o borra una foto
   (Supabase Realtime sobre la tabla `photos`, ver el final de `supabase/schema.sql`).
+
+## Enlace de invitación
+
+En **Admin → Enlace de invitación** se crea un enlace (y su código QR) para compartir por WhatsApp
+o imprimir. Quien lo abre se registra solo con su nombre, usuario y contraseña, y entra directamente
+(siempre como invitado, nunca como administrador). "Cambiar" o "Desactivar" invalida el enlace anterior;
+los ya registrados siguen entrando. Funciones: `new_invite`, `get_invite`, `disable_invite`,
+`check_invite`, `register_guest` (al final de `supabase/schema.sql`).
