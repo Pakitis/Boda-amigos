@@ -1,8 +1,10 @@
 import { esc, img, $ } from './ui.js';
+import { WifiController } from './WifiController.js';
 
 export class WelcomeController {
-  constructor({ config, auth, wedding }) {
+  constructor({ config, auth, wedding, wifiService }) {
     Object.assign(this, { config, auth, wedding });
+    this.wifi = new WifiController({ auth, wifiService });
   }
 
   render(root) {
@@ -30,6 +32,8 @@ export class WelcomeController {
           ${place}
         </div>
 
+        <div id="wifi"></div>
+
         <h2 class="section-title">Cuenta atrás</h2>
         <div class="countdown" id="countdown"></div>
 
@@ -38,6 +42,8 @@ export class WelcomeController {
           <a href="#juego" class="cta cta-lav"><span>🐶</span><b>Juego del perrito</b><small>¿Quién da más clicks?</small></a>
         </div>
       </section>`;
+
+    this.wifi.render($('#wifi', root));
 
     const box = $('#countdown', root);
     const tick = () => {

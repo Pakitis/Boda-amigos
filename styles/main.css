@@ -269,6 +269,36 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 .cta-pink { background: linear-gradient(150deg, var(--blush), var(--peach)); }
 .cta-lav { background: linear-gradient(150deg, var(--lavender), var(--sky)); }
 
+/* WiFi */
+.wifi { text-align: left; margin-top: 4px; }
+.wifi-empty { display: flex; align-items: center; gap: 14px; border: 2px dashed var(--lav-deep); background: rgba(255, 255, 255, .6); }
+.wifi-empty b { display: block; }
+.wifi-empty small { color: var(--muted); font-size: 13px; }
+.wifi-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.wifi-head small { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.wifi-head b { font-size: 18px; word-break: break-all; }
+.info-icon.sky { background: var(--sky); }
+.wifi-pass {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; margin-bottom: 12px;
+  border: 1.5px dashed var(--line); border-radius: 16px; background: #fff; text-align: left;
+}
+.wifi-pass small { display: block; font-size: 11px; color: var(--muted); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.wifi-pass code { font-family: ui-monospace, Menlo, monospace; font-size: 16px; word-break: break-all; }
+.wifi-copy { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; background: var(--lavender); font-size: 13px; font-weight: 700; }
+.wifi-help { font-size: 13px; color: var(--muted); line-height: 1.45; margin: 8px 4px 0; }
+.wifi-qr { margin-top: 12px; border-top: 1px dashed var(--line); padding-top: 10px; }
+.wifi-qr summary { cursor: pointer; font-weight: 600; font-size: 14px; color: #8b74c4; list-style: none; text-align: center; }
+.wifi-qr summary::-webkit-details-marker { display: none; }
+.wifi-qr summary::after { content: ' ▾'; }
+.wifi-qr[open] summary::after { content: ' ▴'; }
+.qr-box { width: min(60vw, 220px); margin: 12px auto 0; padding: 10px; background: #fff; border-radius: 18px; box-shadow: var(--shadow); }
+.qr-box svg { width: 100%; height: auto; display: block; }
+.field select { width: 100%; padding: 14px 18px; border-radius: 16px; border: 1.5px solid var(--line); background: #fff; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+.field input:disabled { opacity: .5; }
+.row-btns { display: flex; gap: 10px; }
+.row-btns .btn:first-child { flex: 1; }
+
 /* ───────────── Fotos ───────────── */
 .progress { margin-top: 14px; height: 34px; border-radius: 999px; background: #fff; position: relative; overflow: hidden; box-shadow: var(--shadow); }
 .progress-bar { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--blush), var(--lavender)); transition: width .3s; }

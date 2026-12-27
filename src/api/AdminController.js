@@ -3,8 +3,8 @@ import { esc, $, toast, confirmDialog } from './ui.js';
 const DEFAULT_PASSWORD = 'boda2027';
 
 export class AdminController {
-  constructor({ auth, wedding, guestService, photoService }) {
-    Object.assign(this, { auth, wedding, guestService, photoService });
+  constructor({ auth, wedding, guestService, photoService, wifiService }) {
+    Object.assign(this, { auth, wedding, guestService, photoService, wifiService });
   }
 
   render(root) {
@@ -26,6 +26,26 @@ export class AdminController {
             ${ready ? 'Descargar fotos (.zip)' : '🔒 Disponible tras la boda'}
           </button>
           <div class="progress" hidden><div class="progress-bar"></div><small></small></div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">📶 WiFi de la boda</h2>
+          <p class="muted">Solo lo ven los invitados que han entrado en la web. Aparece en Inicio con botón para conectarse y código QR.</p>
+          <form id="wifi-form" class="stack" novalidate>
+            <label class="field light"><span>Nombre de la red</span><input name="ssid" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="p. ej. Finca_Invitados"></label>
+            <label class="field light"><span>Contraseña</span><input name="password" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
+            <label class="field light"><span>Seguridad</span>
+              <select name="security">
+                <option value="WPA">WPA / WPA2 / WPA3 (lo normal)</option>
+                <option value="WEP">WEP (antigua)</option>
+                <option value="nopass">Abierta, sin contraseña</option>
+              </select>
+            </label>
+            <div class="row-btns">
+              <button class="btn btn-primary" type="submit">Guardar WiFi</button>
+              <button class="btn btn-soft" type="button" id="wifi-clear">Quitar</button>
+            </div>
+          </form>
         </div>
 
         <div class="card">
@@ -52,6 +72,7 @@ export class AdminController {
       </section>`;
 
     this.bindGuestForm();
+    this.bindWifiForm();
     $('#zip', root).addEventListener('click', () => this.downloadZip());
     $('#guests', root).addEventListener('click', (e) => {
       const btn = e.target.closest('[data-del-user]');
@@ -95,6 +116,40 @@ export class AdminController {
       }
       btn.disabled = false;
     });
+  }
+
+  bindWifiForm() {
+    const form = $('#wifi-form', this.root);
+    const sync = () => { form.password.disabled = form.security.value === 'nopass'; };
+    form.security.addEventListener('change', sync);
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('button[type=submit]', form);
+      btn.disabled = true;
+      try {
+        await this.wifiService.save({ ssid: form.ssid.value, password: form.password.value, security: form.security.value });
+        toast('WiFi guardado. Ya aparece en Inicio 📶', 'ok');
+      } catch (err) { toast(err.message, 'error'); }
+      btn.disabled = false;
+    });
+    $('#wifi-clear', this.root).addEventListener('click', async () => {
+      if (!(await confirmDialog('¿Quitar el WiFi de la web?', { ok: 'Quitar', danger: true }))) return;
+      try {
+        await this.wifiService.clear();
+        form.reset(); sync();
+        toast('WiFi quitado.');
+      } catch (err) { toast(err.message, 'error'); }
+    });
+
+    // Rellena con el WiFi guardado (si no se ha empezado a escribir).
+    this.wifiService.get().then((wifi) => {
+      if (!wifi || form.ssid.value) return;
+      form.ssid.value = wifi.ssid;
+      form.password.value = wifi.password;
+      form.security.value = wifi.security;
+      sync();
+    }).catch(console.error);
   }
 
   async loadGuests() {

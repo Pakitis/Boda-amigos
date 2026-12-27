@@ -4,14 +4,17 @@ import { SupabaseApi } from './data/source/SupabaseApi.js';
 import { SupabaseUserRepository } from './data/repository/SupabaseUserRepository.js';
 import { SupabasePhotoRepository } from './data/repository/SupabasePhotoRepository.js';
 import { SupabaseScoreRepository } from './data/repository/SupabaseScoreRepository.js';
+import { SupabaseWifiRepository } from './data/repository/SupabaseWifiRepository.js';
 import { LocalUserRepository } from './data/repository/LocalUserRepository.js';
 import { LocalPhotoRepository } from './data/repository/LocalPhotoRepository.js';
 import { LocalScoreRepository } from './data/repository/LocalScoreRepository.js';
+import { LocalWifiRepository } from './data/repository/LocalWifiRepository.js';
 import { AuthService } from './service/AuthService.js';
 import { PhotoService } from './service/PhotoService.js';
 import { GameService } from './service/GameService.js';
 import { GuestService } from './service/GuestService.js';
 import { WeddingService } from './service/WeddingService.js';
+import { WifiService } from './service/WifiService.js';
 import { AppController } from './api/AppController.js';
 
 function createRepositories() {
@@ -23,6 +26,7 @@ function createRepositories() {
       users: new SupabaseUserRepository(api),
       photos: new SupabasePhotoRepository(api),
       scores: new SupabaseScoreRepository(api),
+      wifi: new SupabaseWifiRepository(api),
     };
   }
   const users = new LocalUserRepository();
@@ -31,6 +35,7 @@ function createRepositories() {
     users,
     photos: new LocalPhotoRepository(users),
     scores: new LocalScoreRepository(),
+    wifi: new LocalWifiRepository(users),
   };
 }
 
@@ -46,6 +51,7 @@ const app = new AppController({
   photoService: new PhotoService(repos.photos, auth, wedding),
   gameService: new GameService(repos.scores, auth),
   guestService: new GuestService(repos.users, auth),
+  wifiService: new WifiService(repos.wifi, auth, CONFIG),
 });
 
 app.start(document.getElementById('app'));

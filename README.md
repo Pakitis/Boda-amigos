@@ -70,3 +70,11 @@ Los invitados no se tocan. Se desprograma solo después de ejecutarse.
 - Ver la tarea: `select * from cron.job;`
 - Cancelarla: `select cron.unschedule('reiniciar-boda');`
 - Reiniciar a mano en cualquier momento: `select private.reiniciar_boda();`
+
+## WiFi de la boda
+
+En **Admin → WiFi de la boda** se guarda el nombre y la contraseña de la red (en la base de datos,
+no en el código). En **Inicio** los invitados con sesión ven una tarjeta con:
+- iPhone: botón **Conectar automáticamente** (instala un perfil de WiFi).
+- Android y resto: botón para copiar la contraseña.
+- Código QR para conectar otro móvil escaneándolo con la cámara.

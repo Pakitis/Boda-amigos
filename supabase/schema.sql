@@ -37,12 +37,18 @@ create table if not exists public.scores (
   clicks   bigint not null default 0
 );
 
+create table if not exists public.settings (
+  key   text primary key,
+  value jsonb not null
+);
+
 -- ───────────── Seguridad (RLS) ─────────────
 -- Invitados y sesiones NO se pueden leer desde la web: solo a través de las funciones de abajo.
 alter table public.guests   enable row level security;
 alter table public.sessions enable row level security;
 alter table public.photos   enable row level security;
 alter table public.scores   enable row level security;
+alter table public.settings enable row level security; -- solo accesible por las funciones de abajo
 
 drop policy if exists "fotos visibles" on public.photos;
 create policy "fotos visibles" on public.photos for select to anon, authenticated using (true);
@@ -157,11 +163,33 @@ begin
   on conflict (username) do update set clicks = public.scores.clicks + least(p_amount, 500);
 end $$;
 
+-- WiFi de la boda: solo lo ven usuarios con sesión y solo lo cambian administradores.
+create or replace function public.get_wifi(p_token uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  perform private.require_user(p_token);
+  return (select value::json from public.settings where key = 'wifi');
+end $$;
+
+create or replace function public.set_wifi(p_token uuid, p_ssid text, p_password text, p_security text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  if p_ssid is null or trim(p_ssid) = '' then
+    delete from public.settings where key = 'wifi';
+  else
+    insert into public.settings(key, value)
+    values ('wifi', json_build_object('ssid', trim(p_ssid), 'password', coalesce(p_password, ''),
+                                      'security', coalesce(p_security, 'WPA'))::jsonb)
+    on conflict (key) do update set value = excluded.value;
+  end if;
+end $$;
+
 -- ───────────── Permisos de la API ─────────────
 -- Explícitos, por si el proyecto se creó sin "Grant API access to new tables automatically".
 grant usage on schema public to anon, authenticated;
 grant select on public.photos, public.scores to anon, authenticated;
-revoke all on public.guests, public.sessions from anon, authenticated;
+revoke all on public.guests, public.sessions, public.settings from anon, authenticated;
 grant execute on function
   public.login(text, text),
   public.whoami(uuid),
@@ -171,7 +199,9 @@ grant execute on function
   public.remove_guest(uuid, text),
   public.add_photo(uuid, text, text),
   public.delete_photo(uuid, uuid),
-  public.add_clicks(uuid, int)
+  public.add_clicks(uuid, int),
+  public.get_wifi(uuid),
+  public.set_wifi(uuid, text, text, text)
 to anon, authenticated;
 
 -- ───────────── Almacenamiento de fotos ─────────────
