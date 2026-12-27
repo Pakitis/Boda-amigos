@@ -60,3 +60,13 @@ organizadas en carpetas por invitado.
 - Los clicks del juego se envían agrupados cada ~2,5 s; el servidor limita 500 por envío para evitar trampas.
 - Al borrar una foto desde Admin desaparece de la web y del ZIP; el archivo queda en
   *Storage → fotos* de Supabase por si hiciera falta recuperarlo.
+
+## Reinicio automático el día de la boda
+
+`supabase/reinicio-boda.sql` (ya instalado en el proyecto) programa con pg_cron un reinicio el
+**12/06/2027 a las 06:00 (Madrid)**: borra todas las fotos (también los archivos) y pone el ranking a 0.
+Los invitados no se tocan. Se desprograma solo después de ejecutarse.
+
+- Ver la tarea: `select * from cron.job;`
+- Cancelarla: `select cron.unschedule('reiniciar-boda');`
+- Reiniciar a mano en cualquier momento: `select private.reiniciar_boda();`
