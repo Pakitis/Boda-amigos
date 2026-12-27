@@ -25,7 +25,8 @@ export const CONFIG = {
   // Base de datos compartida (Supabase). Si se deja vacío, la web funciona en
   // "modo local": todo se guarda solo en el dispositivo (útil para probar).
   supabase: {
-    url: '',      // p. ej. 'https://abcdxyz.supabase.co'
-    anonKey: '',  // la clave "publishable" (sb_publishable_...) o la antigua "anon" (eyJ...)
+    url: 'https://mpxpodphmnrjkjlxrlaz.supabase.co',
+    // Clave pública ("publishable"): está pensada para ir en la web, no es secreta.
+    anonKey: 'sb_publishable_PmTG1GJJeiER7GlCzviXkA_1S5F8Dw4',
   },
 };
