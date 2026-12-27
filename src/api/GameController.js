@@ -42,7 +42,7 @@ export class GameController {
     new Image().src = this.config.bubblePhoto;
 
     this.load();
-    this.interval = setInterval(() => this.load(), 4000);
+    this.interval = setInterval(() => { if (!document.hidden) this.load(); }, 4000);
   }
 
   destroy() {

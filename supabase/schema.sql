@@ -30,6 +30,11 @@ create table if not exists public.photos (
   uploaded_by_name text not null,
   created_at       timestamptz not null default now()
 );
+-- Medidas de la foto (para reservar su hueco en el mosaico) e índice para paginar rápido con miles de fotos.
+alter table public.photos add column if not exists width  int;
+alter table public.photos add column if not exists height int;
+create index if not exists photos_created_at_idx on public.photos (created_at desc);
+create index if not exists photos_uploaded_by_idx on public.photos (uploaded_by, created_at desc);
 
 create table if not exists public.scores (
   username text primary key references public.guests(username) on delete cascade,
@@ -136,14 +141,22 @@ begin
   delete from public.guests where username = p_username; -- borra también sesiones y puntuación
 end $$;
 
-create or replace function public.add_photo(p_token uuid, p_path text, p_thumb_path text)
+drop function if exists public.add_photo(uuid, text, text);
+create or replace function public.add_photo(p_token uuid, p_path text, p_thumb_path text,
+                                            p_width int default null, p_height int default null)
 returns void language plpgsql security definer set search_path = public as $$
 declare me public.guests;
 begin
   me := private.require_user(p_token);
-  insert into public.photos(path, thumb_path, uploaded_by, uploaded_by_name)
-  values (p_path, p_thumb_path, me.username, me.name);
+  insert into public.photos(path, thumb_path, uploaded_by, uploaded_by_name, width, height)
+  values (p_path, p_thumb_path, me.username, me.name, p_width, p_height);
 end $$;
+
+-- Contadores del álbum en una sola consulta ligera (sin descargar la lista de fotos).
+create or replace function public.photo_stats()
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('photos', count(*), 'people', count(distinct uploaded_by)) from public.photos;
+$$;
 
 create or replace function public.delete_photo(p_token uuid, p_id uuid)
 returns void language plpgsql security definer set search_path = public as $$
@@ -197,7 +210,8 @@ grant execute on function
   public.list_guests(uuid),
   public.add_guest(uuid, text, text, text, boolean),
   public.remove_guest(uuid, text),
-  public.add_photo(uuid, text, text),
+  public.add_photo(uuid, text, text, int, int),
+  public.photo_stats(),
   public.delete_photo(uuid, uuid),
   public.add_clicks(uuid, int),
   public.get_wifi(uuid),
@@ -206,8 +220,8 @@ to anon, authenticated;
 
 -- ───────────── Almacenamiento de fotos ─────────────
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('fotos', 'fotos', true, 10485760, array['image/jpeg'])
-on conflict (id) do nothing;
+values ('fotos', 'fotos', true, 10485760, array['image/jpeg', 'image/webp'])
+on conflict (id) do update set allowed_mime_types = excluded.allowed_mime_types;
 
 -- Algunos proyectos no permiten crear esta regla desde el SQL Editor. Si sale el aviso
 -- "CREA LA REGLA A MANO", créala en Storage → Policies (ver README).

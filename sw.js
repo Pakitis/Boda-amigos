@@ -1,0 +1,74 @@
+// Service worker de la web de la boda.
+// - Web (HTML, JS, CSS, imágenes propias): primero la red; si no hay cobertura, la copia guardada.
+// - Fotos del álbum (nombres únicos, nunca cambian): primero la copia guardada → se ven al instante
+//   y no se gastan datos ni el límite de descarga de Supabase en volver a bajarlas.
+const VERSION = 'v1';
+const APP = `boda-app-${VERSION}`;
+const THUMBS = `boda-mini-${VERSION}`;
+const FULL = `boda-fotos-${VERSION}`;
+const LIMITS = { [THUMBS]: 1500, [FULL]: 120 }; // nº máximo de fotos guardadas en el móvil
+
+self.addEventListener('install', () => self.skipWaiting());
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    const keep = [APP, THUMBS, FULL];
+    for (const key of await caches.keys()) if (!keep.includes(key)) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+
+  if (url.pathname.includes('/storage/v1/object/public/fotos/')) {
+    if (url.searchParams.has('descarga')) return; // descargas del ZIP: no se guardan
+    const cache = /_mini\.\w+$/.test(url.pathname) ? THUMBS : FULL;
+    event.respondWith(cacheFirst(req, cache));
+    return;
+  }
+
+  if (url.origin === location.origin) event.respondWith(networkFirst(req));
+});
+
+async function cacheFirst(req, name) {
+  const cache = await caches.open(name);
+  const hit = await cache.match(req, { ignoreVary: true });
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok || res.type === 'opaque') {
+    await cache.put(req, res.clone());
+    trim(name);
+  }
+  return res;
+}
+
+async function networkFirst(req) {
+  const cache = await caches.open(APP);
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch (e) {
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    throw e;
+  }
+}
+
+// Borra las fotos más antiguas guardadas cuando se pasa del límite.
+let trimming = false;
+async function trim(name) {
+  if (trimming) return;
+  trimming = true;
+  try {
+    const cache = await caches.open(name);
+    const keys = await cache.keys();
+    const extra = keys.length - LIMITS[name];
+    for (let i = 0; i < extra; i++) await cache.delete(keys[i]);
+  } finally {
+    trimming = false;
+  }
+}

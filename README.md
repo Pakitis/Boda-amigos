@@ -8,8 +8,9 @@ juego de clicks con el perro y panel de administración.
 ```
 index.html
 styles/main.css
-assets/img/            pareja.jpg, perro.jpg (juego) y perro-burbuja.jpg (burbujas)
-lib/jszip.min.js       ← genera el .zip del álbum
+assets/img/            pareja.webp, perro.webp (juego) y perro-burbuja.webp (burbujas)
+lib/                   jszip (ZIP del álbum) y qrcode (QR del WiFi), se cargan solo al usarse
+sw.js                  service worker: caché de la web y de las fotos en el móvil
 supabase/schema.sql    ← base de datos compartida
 src/
 ├── config.js                    ← fecha, hora, nombres, claves de Supabase
@@ -56,7 +57,8 @@ organizadas en carpetas por invitado.
 
 ## Notas
 
-- Las fotos se reducen en el móvil antes de subirse (máx. 1920 px + miniatura de 480 px).
+- Las fotos se reducen en el móvil antes de subirse: WebP (o JPEG si el navegador no sabe crear WebP),
+  1600 px para verla en grande y miniatura de 420 px para el mosaico. Una foto de 3-5 MB queda en ~200 KB.
 - Los clicks del juego se envían agrupados cada ~2,5 s; el servidor limita 500 por envío para evitar trampas.
 - Al borrar una foto desde Admin desaparece de la web y del ZIP; el archivo queda en
   *Storage → fotos* de Supabase por si hiciera falta recuperarlo.
@@ -78,3 +80,13 @@ no en el código). En **Inicio** los invitados con sesión ven una tarjeta con:
 - iPhone: botón **Conectar automáticamente** (instala un perfil de WiFi).
 - Android y resto: botón para copiar la contraseña.
 - Código QR para conectar otro móvil escaneándolo con la cámara.
+
+## Rendimiento (pensado para miles de fotos)
+
+- El álbum se carga por páginas de 24 al hacer scroll; al refrescar solo se piden las fotos nuevas
+  (índice `photos_created_at_idx`). Las consultas se pausan si la web está en segundo plano.
+- Cada foto guarda sus medidas, así el mosaico reserva su hueco y nada salta al cargar.
+- Se suben 3 fotos a la vez; el ZIP se descarga en partes de 200 fotos para no agotar la memoria del móvil.
+- `sw.js` guarda en el móvil la web y hasta 1.500 miniaturas: las visitas siguientes son casi instantáneas,
+  funciona con mala cobertura y se gasta menos del límite de descarga del plan gratuito de Supabase (5 GB/mes).
+- Plan gratuito de Supabase: 1 GB de almacenamiento ≈ 4.000-5.000 fotos.

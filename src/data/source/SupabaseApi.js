@@ -35,6 +35,11 @@ export class SupabaseApi {
     });
   }
 
+  /** GET a una ruta ya construida (p. ej. '/rest/v1/photos?select=...'). */
+  get(path) {
+    return this.#request(path);
+  }
+
   /** SELECT sobre una tabla/vista con los filtros de PostgREST, p. ej. 'order=clicks.desc'. */
   select(table, query = '') {
     return this.#request(`/rest/v1/${table}?select=*${query ? '&' + query : ''}`);
@@ -44,7 +49,8 @@ export class SupabaseApi {
     return this.#request(`/storage/v1/object/${bucket}/${path}`, {
       method: 'POST',
       body: blob,
-      headers: { 'Content-Type': blob.type || 'image/jpeg', 'cache-control': '31536000' },
+      // Los nombres son únicos (UUID): el móvil puede guardarlas en caché un año.
+      headers: { 'Content-Type': blob.type || 'image/jpeg', 'cache-control': 'max-age=31536000' },
     });
   }
 

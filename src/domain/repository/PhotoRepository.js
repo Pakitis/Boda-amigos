@@ -1,7 +1,18 @@
+/**
+ * Contrato de acceso a las fotos. Pensado para miles de fotos: siempre por páginas,
+ * de más recientes a más antiguas.
+ */
 export class PhotoRepository {
-  /** @returns {Promise<import('../model/Photo.js').Photo[]>} más recientes primero */
-  async list() { throw new Error('not implemented'); }
-  /** @param {{full:Blob, thumb:Blob}} images */
+  /**
+   * Una página de fotos.
+   * @param {{limit?:number, before?:Date, after?:Date, uploadedBy?:string}} options
+   *   before: solo fotos anteriores a esa fecha (paginación); after: solo posteriores (novedades).
+   * @returns {Promise<import('../model/Photo.js').Photo[]>} más recientes primero
+   */
+  async page(options) { throw new Error('not implemented'); }
+  /** @returns {Promise<{photos:number, people:number}>} */
+  async stats() { throw new Error('not implemented'); }
+  /** @param {{full:Blob, thumb:Blob, width:number, height:number}} images */
   async add(token, images) { throw new Error('not implemented'); }
   async remove(token, photoId) { throw new Error('not implemented'); }
   /** @returns {Promise<Blob>} la foto a tamaño completo */

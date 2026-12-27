@@ -1,4 +1,9 @@
 import { compressImage } from './ImageCompressor.js';
+import { loadLibrary } from './LibraryLoader.js';
+
+const UPLOAD_PARALLEL = 3;
+const DOWNLOAD_PARALLEL = 6;
+const ZIP_PART = 200;
 
 export class PhotoService {
   /**
@@ -12,21 +17,27 @@ export class PhotoService {
     this.wedding = wedding;
   }
 
-  list() { return this.photos.list(); }
+  /** Fotos de una en una página (más recientes primero). */
+  page(options) { return this.photos.page(options); }
 
-  /** Sube varias fotos; `onProgress(hechas, total)` para la barra de progreso. */
+  stats() { return this.photos.stats(); }
+
+  /** Sube varias fotos a la vez (3 en paralelo); `onProgress(hechas, total)` para el progreso. */
   async upload(files, onProgress = () => {}) {
-    let done = 0, failed = 0;
-    for (const file of files) {
-      try {
-        const images = await compressImage(file);
-        await this.photos.add(this.auth.token, images);
-      } catch (e) {
-        console.error(e);
-        failed++;
+    let done = 0, failed = 0, next = 0;
+    const worker = async () => {
+      while (next < files.length) {
+        const file = files[next++];
+        try {
+          await this.photos.add(this.auth.token, await compressImage(file));
+        } catch (e) {
+          console.error(e);
+          failed++;
+        }
+        onProgress(++done, files.length);
       }
-      onProgress(++done, files.length);
-    }
+    };
+    await Promise.all(Array.from({ length: Math.min(UPLOAD_PARALLEL, files.length) }, worker));
     return { uploaded: done - failed, failed };
   }
 
@@ -39,33 +50,71 @@ export class PhotoService {
     return this.auth.isAdmin && this.wedding.isOver();
   }
 
-  /** Genera y descarga un .zip con todas las fotos, nombradas por invitado. */
-  async downloadZip(onProgress = () => {}) {
-    if (!this.auth.isAdmin) throw new Error('Solo los administradores pueden descargar el álbum.');
-    if (!this.wedding.isOver()) throw new Error('El álbum se podrá descargar cuando termine la boda.');
-    const JSZip = window.JSZip;
-    const zip = new JSZip();
-    const photos = (await this.list()).sort((a, b) => a.createdAt - b.createdAt);
-    const counters = {};
-    let done = 0;
-    for (const photo of photos) {
-      const who = slug(photo.uploadedByName) || 'invitado';
-      counters[who] = (counters[who] || 0) + 1;
-      const n = String(counters[who]).padStart(3, '0');
-      try {
-        zip.folder(who).file(`${who}_${n}.jpg`, await this.photos.download(photo));
-      } catch (e) { console.error(e); }
-      onProgress(++done, photos.length);
+  /** Todas las fotos, de la más antigua a la más reciente (para el ZIP). */
+  async all() {
+    const list = [];
+    let before;
+    for (;;) {
+      const page = await this.photos.page({ limit: 500, before });
+      list.push(...page);
+      if (page.length < 500) break;
+      before = page[page.length - 1].createdAt;
     }
-    const blob = await zip.generateAsync({ type: 'blob' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `fotos-boda-${slug(this.wedding.config.coupleNames)}.zip`;
+    return list.reverse();
+  }
+
+  /** Cuántos ZIP hacen falta (cada uno con ZIP_PART fotos, para no agotar la memoria del móvil). */
+  async zipParts() {
+    this.#checkZip();
+    this.allPhotos = await this.all();
+    return { photos: this.allPhotos.length, parts: Math.ceil(this.allPhotos.length / ZIP_PART) };
+  }
+
+  /** Genera y descarga la parte `part` (empezando en 1) del álbum, con carpetas por invitado. */
+  async downloadZip(part, onProgress = () => {}) {
+    this.#checkZip();
+    const photos = this.allPhotos ?? await this.all();
+    const JSZip = await loadLibrary('lib/jszip.min.js', 'JSZip');
+    const zip = new JSZip();
+
+    // Numeración por invitado contando todo el álbum, para que no se repitan nombres entre partes.
+    const numbers = new Map(), counters = {};
+    for (const p of photos) {
+      const who = slug(p.uploadedByName) || 'invitado';
+      counters[who] = (counters[who] || 0) + 1;
+      numbers.set(p.id, `${who}/${who}_${String(counters[who]).padStart(3, '0')}`);
+    }
+
+    const slice = photos.slice((part - 1) * ZIP_PART, part * ZIP_PART);
+    let done = 0, next = 0;
+    const worker = async () => {
+      while (next < slice.length) {
+        const photo = slice[next++];
+        try {
+          const blob = await this.photos.download(photo);
+          const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+          zip.file(`${numbers.get(photo.id)}.${ext}`, blob);
+        } catch (e) { console.error(e); }
+        onProgress(++done, slice.length);
+      }
+    };
+    await Promise.all(Array.from({ length: DOWNLOAD_PARALLEL }, worker));
+
+    // Las fotos ya están comprimidas: guardarlas sin volver a comprimir es mucho más rápido.
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'STORE' });
+    const total = Math.ceil(photos.length / ZIP_PART);
+    const name = `fotos-boda-${slug(this.wedding.config.coupleNames)}${total > 1 ? `-parte-${part}-de-${total}` : ''}.zip`;
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
-    return photos.length;
+    return slice.length;
+  }
+
+  #checkZip() {
+    if (!this.auth.isAdmin) throw new Error('Solo los administradores pueden descargar el álbum.');
+    if (!this.wedding.isOver()) throw new Error('El álbum se podrá descargar cuando termine la boda.');
   }
 }
 

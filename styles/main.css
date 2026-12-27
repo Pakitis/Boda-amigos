@@ -354,23 +354,23 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 .stats span { padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .8); font-size: 13px; font-weight: 600; color: var(--muted); box-shadow: 0 4px 12px -8px rgba(150, 100, 130, .4); }
 .photos-page .chips { justify-content: center; margin-top: 0; }
 
-.masonry { columns: 2; column-gap: 10px; }
-.masonry .loader, .masonry .empty, .masonry .empty-state { column-span: all; }
+.masonry { display: flex; gap: 10px; align-items: flex-start; }
+.m-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.gallery-status:empty { display: none; }
+.gallery-status .empty-state, .gallery-status .empty { padding-top: 20px; }
+#sentinel { height: 1px; }
 .m-item {
   display: block; width: 100%;
-  margin: 0 0 10px; padding: 0; border: 0;
-  break-inside: avoid;
+  padding: 0; border: 0;
   position: relative;
   border-radius: 20px; overflow: hidden;
   background: linear-gradient(135deg, var(--blush), var(--lavender));
-  min-height: 120px;
   box-shadow: 0 10px 24px -14px rgba(150, 100, 130, .6);
-  opacity: 0; transform: translateY(12px) scale(.98);
-  transition: opacity .45s ease calc(var(--i) * 40ms), transform .45s ease calc(var(--i) * 40ms);
 }
-.m-item.ready { opacity: 1; transform: none; min-height: 0; }
+.m-item img { opacity: 0; transition: opacity .4s ease; }
+.m-item.ready img { opacity: 1; }
 .m-item:active { transform: scale(.97); }
-.m-item img { width: 100%; height: auto; display: block; }
+.m-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .m-meta {
   position: absolute; left: 0; right: 0; bottom: 0;
   display: flex; align-items: center; gap: 7px;
@@ -539,3 +539,7 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 @media (prefers-reduced-motion: reduce) {
   .petals, .dog { animation: none !important; }
 }
+
+.zip-parts { display: flex; flex-direction: column; gap: 10px; }
+.zip-parts:empty { display: none; }
+.link { background: none; border: 0; padding: 0; color: #8b74c4; font-weight: 700; text-decoration: underline; }

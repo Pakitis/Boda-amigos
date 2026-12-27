@@ -43,11 +43,19 @@ export class WifiController {
         ${wifi.isOpen ? '' : connect}
         <details class="wifi-qr">
           <summary>Ver código QR</summary>
-          <div class="qr-box">${this.wifiService.qrSvg(wifi)}</div>
+          <div class="qr-box"><div class="loader"></div></div>
           <p class="wifi-help">Escanéalo con la cámara de otro móvil para conectarlo al instante.</p>
         </details>
       </div>`;
 
+    // El QR (y su librería) solo se genera al abrir "Ver código QR".
+    $('.wifi-qr', root).addEventListener('toggle', async (e) => {
+      const box = $('.qr-box', root);
+      if (!e.target.open || box.dataset.done) return;
+      box.dataset.done = '1';
+      try { box.innerHTML = await this.wifiService.qrSvg(wifi); }
+      catch { box.innerHTML = '<p class="empty">No se pudo generar el QR.</p>'; box.dataset.done = ''; }
+    });
     root.querySelectorAll('[data-act="copy"]').forEach((b) => b.addEventListener('click', () => this.copy(wifi.password)));
     $('[data-act="profile"]', root)?.addEventListener('click', () => this.installProfile(wifi));
   }

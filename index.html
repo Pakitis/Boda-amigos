@@ -10,14 +10,55 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💍</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Las fuentes no bloquean la primera pintura: se aplican en cuanto llegan. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Great+Vibes&family=Quicksand:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="styles/main.css">
+  <link rel="preload" as="image" href="assets/img/pareja.webp" fetchpriority="high">
+  <!-- Todos los módulos se piden a la vez en lugar de uno detrás de otro. -->
+  <link rel="modulepreload" href="src/api/AdminController.js">
+  <link rel="modulepreload" href="src/api/AppController.js">
+  <link rel="modulepreload" href="src/api/GameController.js">
+  <link rel="modulepreload" href="src/api/LoginController.js">
+  <link rel="modulepreload" href="src/api/PhotosController.js">
+  <link rel="modulepreload" href="src/api/WelcomeController.js">
+  <link rel="modulepreload" href="src/api/WifiController.js">
+  <link rel="modulepreload" href="src/api/ui.js">
+  <link rel="modulepreload" href="src/config.js">
+  <link rel="modulepreload" href="src/data/repository/LocalPhotoRepository.js">
+  <link rel="modulepreload" href="src/data/repository/LocalScoreRepository.js">
+  <link rel="modulepreload" href="src/data/repository/LocalUserRepository.js">
+  <link rel="modulepreload" href="src/data/repository/LocalWifiRepository.js">
+  <link rel="modulepreload" href="src/data/repository/SupabasePhotoRepository.js">
+  <link rel="modulepreload" href="src/data/repository/SupabaseScoreRepository.js">
+  <link rel="modulepreload" href="src/data/repository/SupabaseUserRepository.js">
+  <link rel="modulepreload" href="src/data/repository/SupabaseWifiRepository.js">
+  <link rel="modulepreload" href="src/data/source/LocalDatabase.js">
+  <link rel="modulepreload" href="src/data/source/SupabaseApi.js">
+  <link rel="modulepreload" href="src/domain/model/Photo.js">
+  <link rel="modulepreload" href="src/domain/model/Score.js">
+  <link rel="modulepreload" href="src/domain/model/Session.js">
+  <link rel="modulepreload" href="src/domain/model/User.js">
+  <link rel="modulepreload" href="src/domain/model/Wifi.js">
+  <link rel="modulepreload" href="src/domain/repository/PhotoRepository.js">
+  <link rel="modulepreload" href="src/domain/repository/ScoreRepository.js">
+  <link rel="modulepreload" href="src/domain/repository/UserRepository.js">
+  <link rel="modulepreload" href="src/domain/repository/WifiRepository.js">
+  <link rel="modulepreload" href="src/main.js">
+  <link rel="modulepreload" href="src/service/AuthService.js">
+  <link rel="modulepreload" href="src/service/GameService.js">
+  <link rel="modulepreload" href="src/service/GuestService.js">
+  <link rel="modulepreload" href="src/service/ImageCompressor.js">
+  <link rel="modulepreload" href="src/service/LibraryLoader.js">
+  <link rel="modulepreload" href="src/service/PhotoService.js">
+  <link rel="modulepreload" href="src/service/WeddingService.js">
+  <link rel="modulepreload" href="src/service/WifiService.js">
 </head>
 <body>
   <div id="app" class="app"><div class="splash"><span>💍</span></div></div>
-  <script src="lib/jszip.min.js" defer></script>
-  <script src="lib/qrcode.js" defer></script>
-  <script src="lib/qrcode_UTF8.js" defer></script>
   <script type="module" src="src/main.js"></script>
+  <script>
+    // Guarda la web y las miniaturas en el móvil: más rápida y aguanta con mala cobertura.
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+  </script>
 </body>
 </html>
