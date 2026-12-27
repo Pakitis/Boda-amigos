@@ -561,3 +561,28 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
   border-radius: 11px; background: #e98aa6; color: #fff; font-size: .75rem; font-weight: 700;
   display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0, 0, 0, .15);
 }
+
+/* ---- Menú del +: Galería o Cámara ---- */
+.fab { border: 0; padding: 0; font: inherit; }
+.fab.open .fab-plus { transform: rotate(45deg); }
+.fab-menu {
+  position: fixed; z-index: 16; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 104px);
+  width: min(300px, calc(100vw - 48px)); padding: 8px; border-radius: 24px;
+  background: #fff; box-shadow: 0 0 0 100vmax rgba(74, 58, 70, .18), 0 18px 40px -12px rgba(120, 80, 110, .45);
+  display: grid; gap: 4px; animation: menu-in .18s ease-out;
+}
+.fab-menu[hidden] { display: none; }
+.fab-option {
+  display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px;
+  cursor: pointer; color: var(--ink, #4a3a46); font-weight: 600; font-size: 1rem;
+}
+.fab-option:active { background: #fbeef2; }
+.fab-option small { display: block; font-weight: 400; font-size: .78rem; opacity: .7; }
+.fab-option-icon {
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px;
+  background: linear-gradient(135deg, #fde3ea, #ece3fb);
+}
+@keyframes menu-in { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.fab-badge[hidden] { display: none; }
+.fab.open { z-index: 17; }

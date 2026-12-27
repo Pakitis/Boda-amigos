@@ -37,19 +37,42 @@ export class PhotosController {
         <div class="gallery-status" id="status"><div class="loader"></div></div>
         <div id="sentinel" aria-hidden="true"></div>
 
-        <label class="fab" aria-label="Subir fotos">
-          <input type="file" accept="image/*" multiple hidden>
+        <div class="fab-menu" id="fab-menu" hidden>
+          <label class="fab-option">
+            <input type="file" accept="image/*" multiple hidden data-source="galeria">
+            <span class="fab-option-icon">🖼️</span><span>Galería<small>Elige varias a la vez</small></span>
+          </label>
+          <label class="fab-option">
+            <input type="file" accept="image/*" capture="environment" hidden data-source="camara">
+            <span class="fab-option-icon">📷</span><span>Cámara<small>Haz una foto ahora</small></span>
+          </label>
+        </div>
+        <button type="button" class="fab" aria-label="Subir fotos" aria-expanded="false">
           <svg class="fab-ring" viewBox="0 0 72 72" aria-hidden="true">
             <circle cx="36" cy="36" r="33" pathLength="100"></circle>
           </svg>
           <span class="fab-plus">+</span>
           <span class="fab-count"></span>
           <span class="fab-badge" hidden></span>
-        </label>
+        </button>
       </section>`;
 
     this.cols = [...root.querySelectorAll('.m-col')];
-    $('input[type=file]', root).addEventListener('change', (e) => this.upload([...e.target.files], e.target));
+    // El + abre un menú: Galería (fotos del móvil, varias a la vez) o Cámara.
+    const fab = $('.fab', root);
+    const menu = $('#fab-menu', root);
+    const toggleMenu = (open = menu.hidden) => {
+      menu.hidden = !open;
+      fab.classList.toggle('open', open);
+      fab.setAttribute('aria-expanded', String(open));
+    };
+    fab.addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
+    this.closeMenu = (e) => { if (!menu.hidden && !menu.contains(e.target)) toggleMenu(false); };
+    document.addEventListener('click', this.closeMenu);
+    root.querySelectorAll('input[type=file]').forEach((input) => input.addEventListener('change', (e) => {
+      toggleMenu(false);
+      this.upload([...e.target.files], e.target);
+    }));
     root.querySelectorAll('[data-filter]').forEach((chip) => chip.addEventListener('click', () => {
       if (this.filter === chip.dataset.filter) return;
       this.filter = chip.dataset.filter;
@@ -98,6 +121,7 @@ export class PhotosController {
     this.unsubscribe?.();
     this.offs?.forEach((off) => off());
     document.removeEventListener('visibilitychange', this.onVisible);
+    document.removeEventListener('click', this.closeMenu);
     this.viewer?.remove();
     this.pendingUrls?.forEach((url) => URL.revokeObjectURL(url));
   }
