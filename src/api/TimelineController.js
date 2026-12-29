@@ -132,14 +132,12 @@ export class TimelineController {
         <span class="tl-spread-photo">${img(src, 'alt="" decoding="async"')}</span>
         <span class="tl-count">${k + 2}/${total}</span>
       </button>`).join('');
-    const track = spread;
     item.appendChild(spread);
     item.classList.add('spread-open');
     card.querySelector('.tl-open').textContent = 'Ocultar';
     this.open = { item, card, spread, event, i };
     this.place();
     requestAnimationFrame(() => spread.classList.add('open'));
-    this.autoSlide(track, rest.length);
   }
 
   /** La fila empieza a la misma altura que la tarjeta. */
@@ -150,8 +148,6 @@ export class TimelineController {
   }
 
   closeSpread() {
-    clearInterval(this.slideTimer);
-    clearTimeout(this.resume);
     if (!this.open) return;
     const { item, card, spread, event, i } = this.open;
     this.open = null;
@@ -159,22 +155,6 @@ export class TimelineController {
     card.querySelector('.tl-open').textContent = this.openLabel(event, i);
     spread.classList.remove('open');
     setTimeout(() => spread.remove(), 300);
-  }
-
-  /** Si hay varias tarjetas, la fila avanza sola de una en una; se para al tocarla. */
-  autoSlide(track, total) {
-    if (total <= 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let paused = false;
-    const pause = () => { paused = true; clearTimeout(this.resume); this.resume = setTimeout(() => { paused = false; }, 6000); };
-    ['touchstart', 'pointerdown', 'wheel'].forEach((ev) => track.addEventListener(ev, pause, { passive: true }));
-    const dir = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
-    this.slideTimer = setInterval(() => {
-      if (paused || this.viewerEl) return;
-      const step = track.firstElementChild.getBoundingClientRect().width + 12;
-      const pos = Math.abs(track.scrollLeft);
-      const atEnd = pos + track.clientWidth >= track.scrollWidth - 4;
-      track.scrollTo({ left: atEnd ? 0 : dir * (pos + step), behavior: 'smooth' });
-    }, 3000);
   }
 
   /** Foto en grande, deslizando para pasar a la siguiente. */
