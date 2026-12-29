@@ -19,10 +19,8 @@ export class TimelineController {
               <span class="tl-dot" aria-hidden="true"></span>
               <span class="tl-year">${esc(e.year)}</span>
               <article class="tl-card">
-                <div class="tl-photo">${e.photo
-                  ? img(e.photo, `alt="${esc(e.title)}" loading="lazy" decoding="async"`)
-                  : '<span class="tl-placeholder">📷<small>Foto pronto</small></span>'}</div>
-                <h3>${esc(e.title)}</h3>
+                ${this.photos(e)}
+                ${e.title ? `<h3>${esc(e.title)}</h3>` : ''}
                 ${e.text ? `<p>${esc(e.text)}</p>` : ''}
               </article>
             </li>`).join('')}
@@ -43,6 +41,32 @@ export class TimelineController {
       });
     }, { rootMargin: '0px 0px -10% 0px' });
     root.querySelectorAll('.tl-item').forEach((el) => this.observer.observe(el));
+
+    // Carruseles: el punto y el contador siguen a la foto que se ve.
+    root.querySelectorAll('.tl-carousel').forEach((c) => {
+      const track = c.querySelector('.tl-track');
+      const dots = [...c.querySelectorAll('.tl-dots i')];
+      const count = c.querySelector('.tl-count');
+      track.addEventListener('scroll', () => {
+        const i = Math.round(track.scrollLeft / track.clientWidth);
+        dots.forEach((d, j) => d.classList.toggle('on', i === j));
+        count.textContent = `${i + 1}/${dots.length}`;
+      }, { passive: true });
+    });
+  }
+
+  /** Una foto, o un carrusel que se desliza con el dedo si hay varias. */
+  photos(e) {
+    if (!e.photos.length) return '<div class="tl-photo"><span class="tl-placeholder">📷<small>Foto pronto</small></span></div>';
+    const alt = esc(e.title || e.year);
+    const slides = e.photos.map((src, i) => `<div class="tl-photo">${img(src, `alt="${alt} (${i + 1})" loading="lazy" decoding="async"`)}</div>`).join('');
+    if (e.photos.length === 1) return slides;
+    return `
+      <div class="tl-carousel">
+        <div class="tl-track">${slides}</div>
+        <div class="tl-dots">${e.photos.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>
+        <span class="tl-count">1/${e.photos.length}</span>
+      </div>`;
   }
 
   destroy() { this.observer?.disconnect(); }

@@ -685,3 +685,13 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 .diet-list li span { font-size: 13px; color: #6b5a66; }
 .diet-list li em { font-size: 13px; color: var(--muted); }
 .diet-pending { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+/* Carrusel de fotos de cada año */
+.tl-carousel { position: relative; }
+.tl-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 12px; }
+.tl-track::-webkit-scrollbar { display: none; }
+.tl-track .tl-photo { flex: 0 0 100%; scroll-snap-align: center; border-radius: 0; }
+.tl-dots { display: flex; justify-content: center; gap: 5px; margin-top: 8px; }
+.tl-dots i { width: 6px; height: 6px; border-radius: 50%; background: #eadbe4; transition: background .2s, width .2s; }
+.tl-dots i.on { width: 16px; border-radius: 3px; background: #e98aa6; }
+.tl-count { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 11px; font-weight: 700; }
