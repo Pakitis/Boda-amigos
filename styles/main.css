@@ -736,3 +736,18 @@ body.no-scroll { overflow: hidden; }
 .tl-spread .tl-count { top: 16px; right: 16px; }
 .tl-spread-hint { display: block; margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700; color: #c06a8a; }
 .spread-open .tl-card { box-shadow: 0 0 0 2px #f3b2c1, 0 10px 24px -14px rgba(150, 100, 130, .5); }
+
+/* ---- En la cronología: la barra inferior se esconde y aparece "volver arriba" ---- */
+.tabbar { transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .25s; }
+body.in-story .tabbar { transform: translate(-50%, calc(100% + 30px)); opacity: 0; pointer-events: none; }
+.to-top {
+  position: fixed; z-index: 21; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px);
+  width: 54px; height: 54px; border-radius: 50%; border: 1px solid #fff; cursor: pointer;
+  display: grid; place-items: center; font-size: 24px; font-weight: 700; color: #fff;
+  background: linear-gradient(135deg, #f3a6bb, #b9a2e6); box-shadow: 0 12px 28px -10px rgba(150, 100, 130, .6);
+  transform: translate(-50%, 90px) scale(.6); opacity: 0; pointer-events: none;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .25s;
+}
+body.in-story .to-top { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; }
+.to-top:active { transform: translate(-50%, 0) scale(.92); }
+@media (prefers-reduced-motion: reduce) { .tabbar, .to-top { transition: none; } }

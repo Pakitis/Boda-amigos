@@ -60,6 +60,26 @@ export class TimelineController {
     this.onResize = () => this.place();
     addEventListener('resize', this.onResize);
 
+    // Al bajar a la cronología se esconde la barra inferior y aparece "volver arriba".
+    const story = root.querySelector('.story');
+    this.toTop = document.createElement('button');
+    this.toTop.className = 'to-top';
+    this.toTop.setAttribute('aria-label', 'Volver arriba');
+    this.toTop.innerHTML = '<span aria-hidden="true">↑</span>';
+    this.toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+    document.body.appendChild(this.toTop);
+    let ticking = false;
+    this.onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        document.body.classList.toggle('in-story', story.getBoundingClientRect().top < innerHeight * 0.55);
+      });
+    };
+    addEventListener('scroll', this.onScroll, { passive: true });
+    this.onScroll();
+
     // Carruseles: el punto y el contador siguen a la foto que se ve.
     root.querySelectorAll('.tl-carousel').forEach((c) => {
       const track = c.querySelector('.tl-track');
@@ -200,6 +220,9 @@ export class TimelineController {
   destroy() {
     this.observer?.disconnect();
     removeEventListener('resize', this.onResize);
+    removeEventListener('scroll', this.onScroll);
+    document.body.classList.remove('in-story');
+    this.toTop?.remove();
     this.closeViewer(false);
     this.closeSpread();
   }
