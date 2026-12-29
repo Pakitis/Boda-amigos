@@ -695,3 +695,10 @@ main { position: relative; z-index: 1; padding: 6px 18px calc(var(--tabbar-h) + 
 .tl-dots i { width: 6px; height: 6px; border-radius: 50%; background: #eadbe4; transition: background .2s, width .2s; }
 .tl-dots i.on { width: 16px; border-radius: 3px; background: #e98aa6; }
 .tl-count { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 11px; font-weight: 700; }
+/* La línea va por tramos (uno por año) y termina en el anillo, sin cruzar el texto final */
+.timeline::before { display: none; }
+.tl-item:not(.tl-end)::before { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: linear-gradient(#f3b2c1, #c8b4ec); }
+.tl-left::before { right: -1px; }
+.tl-right::before { left: -1px; }
+.tl-end { padding-top: 0; }
+.tl-end .tl-dot { margin-top: 2px; }
