@@ -1,4 +1,5 @@
 import { esc, img } from './ui.js';
+import { attachZoom } from './pinchZoom.js';
 
 /** "Nuestra historia": cronología de la pareja al final de Inicio. */
 export class TimelineController {
@@ -192,6 +193,11 @@ export class TimelineController {
       ${event.photos.length > 1 ? `<span class="tl-viewer-count"></span>` : ''}`;
     const track = v.querySelector('.tl-viewer-track');
     const count = v.querySelector('.tl-viewer-count');
+    v.querySelectorAll('.tl-viewer-slide img').forEach((im) => attachZoom(im));
+    // Con la foto ampliada no se pasa a la siguiente.
+    const lock = () => { track.style.overflowX = v.querySelector('img[data-zoom]') ? 'hidden' : ''; };
+    v.addEventListener('touchmove', lock, { passive: true });
+    v.addEventListener('touchend', () => setTimeout(lock, 300), { passive: true });
     const update = () => { if (count) count.textContent = `${Math.round(track.scrollLeft / track.clientWidth) + 1} / ${event.photos.length}`; };
     track.addEventListener('scroll', update, { passive: true });
     v.addEventListener('click', (e) => { if (e.target.closest('.tl-viewer-close') || e.target.classList.contains('tl-viewer-slide')) this.closeViewer(); });

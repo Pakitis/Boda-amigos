@@ -1,3 +1,4 @@
+import { attachZoom } from './pinchZoom.js';
 import { esc, $, toast, timeAgo } from './ui.js';
 
 const PAGE = 24;              // fotos por página
@@ -350,6 +351,7 @@ export class PhotosController {
         <button class="viewer-close" aria-label="Cerrar">✕</button>
         <img src="${esc(p.thumbUrl)}" alt="" class="viewer-img">
         <div class="viewer-info"><b>${esc(p.uploadedByName)}</b><small>${esc(timeAgo(p.createdAt))} · ${index + 1} de ${list.length}</small></div>`;
+      attachZoom(viewer.querySelector('.viewer-img'));
       // Se ve al instante la miniatura (ya en caché) y se cambia por la grande al llegar.
       const big = new Image();
       big.onload = () => { const img = viewer.querySelector('.viewer-img'); if (img && list[index] === p) img.src = p.url; };
@@ -361,9 +363,10 @@ export class PhotosController {
     };
     show();
     let startX = null;
-    viewer.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; }, { passive: true });
+    const zoomed = () => viewer.querySelector('.viewer-img')?.dataset.zoom === '1';
+    viewer.addEventListener('touchstart', (e) => { startX = e.touches.length === 1 && !zoomed() ? e.touches[0].clientX : null; }, { passive: true });
     viewer.addEventListener('touchend', (e) => {
-      if (startX === null) return;
+      if (startX === null || zoomed()) { startX = null; return; }
       const dx = e.changedTouches[0].clientX - startX;
       startX = null;
       if (Math.abs(dx) > 50) { index = (index + (dx < 0 ? 1 : -1) + list.length) % list.length; show(); }
