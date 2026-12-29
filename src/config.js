@@ -44,6 +44,12 @@ export const CONFIG = {
       text: '',
       photos: [1, 2, 3, 4].map((n) => `assets/img/historia/2021-${n}.webp`),
     },
+    {
+      year: 2022,
+      title: '',
+      text: '',
+      photos: ['assets/img/historia/2022-1.webp', 'assets/img/historia/2022-2.webp'],
+    },
   ],
 
   // Base de datos compartida (Supabase). Si se deja vacío, la web funciona en
