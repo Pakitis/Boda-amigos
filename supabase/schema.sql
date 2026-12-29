@@ -315,3 +315,54 @@ revoke all on function public.get_invite(uuid), public.new_invite(uuid), public.
   public.check_invite(text), public.register_guest(text, text, text, text) from public;
 grant execute on function public.get_invite(uuid), public.new_invite(uuid), public.disable_invite(uuid),
   public.check_invite(text), public.register_guest(text, text, text, text) to anon, authenticated;
+-- ---------------------------------------------------------------------------
+-- Comida: alergias, intolerancias y dieta de cada invitado.
+-- Solo se accede con las funciones de abajo: cada uno ve la suya y los administradores, todas.
+-- (El reinicio del día de la boda NO las borra: hacen falta ese día.)
+-- ---------------------------------------------------------------------------
+create table if not exists public.diets (
+  username   text primary key references public.guests(username) on delete cascade,
+  items      text[] not null default '{}',
+  notes      text not null default '',
+  updated_at timestamptz not null default now()
+);
+alter table public.diets enable row level security;
+revoke all on public.diets from anon, authenticated;
+
+create or replace function public.get_my_diet(p_token uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+declare me public.guests;
+begin
+  me := private.require_user(p_token);
+  return (select json_build_object('items', items, 'notes', notes, 'updated_at', updated_at)
+          from public.diets where username = me.username);
+end $$;
+
+create or replace function public.set_my_diet(p_token uuid, p_items text[], p_notes text)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.guests;
+        clean text[] := array(select distinct left(trim(i), 40) from unnest(coalesce(p_items, '{}')) i
+                              where trim(i) <> '' limit 20);
+begin
+  me := private.require_user(p_token);
+  insert into public.diets(username, items, notes, updated_at)
+  values (me.username, clean, left(trim(coalesce(p_notes, '')), 300), now())
+  on conflict (username) do update set items = excluded.items, notes = excluded.notes, updated_at = now();
+end $$;
+
+-- Todos los invitados, con lo que hayan contestado (answered = false si aún no lo han hecho).
+create or replace function public.list_diets(p_token uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  return coalesce((
+    select json_agg(json_build_object(
+             'username', g.username, 'name', g.name, 'answered', d.username is not null,
+             'items', coalesce(d.items, '{}'), 'notes', coalesce(d.notes, ''), 'updated_at', d.updated_at)
+           order by g.name)
+    from public.guests g left join public.diets d on d.username = g.username), '[]'::json);
+end $$;
+
+revoke all on function public.get_my_diet(uuid), public.set_my_diet(uuid, text[], text), public.list_diets(uuid) from public;
+grant execute on function public.get_my_diet(uuid), public.set_my_diet(uuid, text[], text), public.list_diets(uuid)
+  to anon, authenticated;

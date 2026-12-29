@@ -5,11 +5,13 @@ import { WelcomeController } from './WelcomeController.js';
 import { PhotosController } from './PhotosController.js';
 import { GameController } from './GameController.js';
 import { AdminController } from './AdminController.js';
+import { FoodController } from './FoodController.js';
 
 const TABS = [
   { id: 'inicio', label: 'Inicio', icon: '💍', Controller: WelcomeController },
   { id: 'fotos', label: 'Fotos', icon: '📸', Controller: PhotosController },
   { id: 'juego', label: 'Juego', icon: '🐶', Controller: GameController },
+  { id: 'comida', label: 'Comida', icon: '🍽️', Controller: FoodController },
   { id: 'admin', label: 'Admin', icon: '🔑', Controller: AdminController, adminOnly: true },
 ];
 

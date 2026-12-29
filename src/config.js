@@ -22,6 +22,18 @@ export const CONFIG = {
   dogPhoto: 'assets/img/perro.webp',       // la foto que se toca en el juego
   bubblePhoto: 'assets/img/perro-burbuja.webp', // la burbuja que sale al tocar
 
+  // "Nuestra historia" (al final de Inicio), de lo más antiguo a lo más reciente.
+  // Para cada momento: año, título, texto corto y foto (guárdala en assets/img/historia/).
+  // Si "photo" está vacío se ve un hueco de "Foto pronto". Al final se añade solo "…y ahora, ¡nos casamos!".
+  timeline: [
+    { year: '¿Año?', title: 'Nos conocimos', text: 'Así empezó todo…', photo: '' },
+    { year: '¿Año?', title: 'Nuestra primera cita', text: '', photo: '' },
+    { year: '¿Año?', title: 'Nuestro primer viaje', text: '', photo: '' },
+    { year: '¿Año?', title: 'Llegó nuestro perrito', text: '', photo: '' },
+    { year: '¿Año?', title: 'Nos fuimos a vivir juntos', text: '', photo: '' },
+    { year: '¿Año?', title: '¡La pedida!', text: '', photo: '' },
+  ],
+
   // Base de datos compartida (Supabase). Si se deja vacío, la web funciona en
   // "modo local": todo se guarda solo en el dispositivo (útil para probar).
   supabase: {

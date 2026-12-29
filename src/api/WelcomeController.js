@@ -1,10 +1,12 @@
 import { esc, img, $ } from './ui.js';
 import { WifiController } from './WifiController.js';
+import { TimelineController } from './TimelineController.js';
 
 export class WelcomeController {
   constructor({ config, auth, wedding, wifiService }) {
     Object.assign(this, { config, auth, wedding });
     this.wifi = new WifiController({ auth, wifiService });
+    this.timeline = new TimelineController({ wedding });
   }
 
   render(root) {
@@ -32,18 +34,22 @@ export class WelcomeController {
           ${place}
         </div>
 
-        <div id="wifi"></div>
-
         <h2 class="section-title">Cuenta atrás</h2>
         <div class="countdown" id="countdown"></div>
 
-        <div class="cta-grid">
-          <a href="#fotos" class="cta cta-pink"><span>📸</span><b>Sube tus fotos</b><small>Comparte cada momento</small></a>
-          <a href="#juego" class="cta cta-lav"><span>🐶</span><b>Juego del perrito</b><small>¿Quién da más clicks?</small></a>
-        </div>
+        <nav class="quick" aria-label="Accesos rápidos">
+          <a href="#fotos" class="quick-item q-pink"><span>📸</span><b>Fotos</b></a>
+          <a href="#juego" class="quick-item q-lav"><span>🐶</span><b>Juego</b></a>
+          <a href="#comida" class="quick-item q-mint"><span>🍽️</span><b>Alergias</b></a>
+        </nav>
+
+        <div id="wifi"></div>
+
+        <div id="timeline"></div>
       </section>`;
 
     this.wifi.render($('#wifi', root));
+    this.timeline.render($('#timeline', root));
 
     const box = $('#countdown', root);
     const tick = () => {
@@ -57,5 +63,5 @@ export class WelcomeController {
     this.interval = setInterval(tick, 1000);
   }
 
-  destroy() { clearInterval(this.interval); }
+  destroy() { clearInterval(this.interval); this.timeline.destroy(); }
 }

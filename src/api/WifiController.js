@@ -14,35 +14,31 @@ export class WifiController {
 
     if (!wifi) {
       root.innerHTML = this.auth.isAdmin
-        ? `<a href="#admin" class="card wifi wifi-empty"><span class="info-icon sky">📶</span>
-             <span><b>Añade el WiFi de la boda</b><small>Configúralo en Admin y lo verán todos los invitados</small></span></a>`
+        ? `<a href="#admin" class="card wifi wifi-empty wifi-mini"><span class="mini-icon sky">📶</span>
+             <span><b>Añade el WiFi de la boda</b><small>Configúralo en Admin</small></span></a>`
         : '';
       return;
     }
 
     const platform = this.wifiService.platform();
     const connect = platform === 'ios'
-      ? `<button class="btn btn-primary btn-block" data-act="profile">📶 Conectar automáticamente</button>
+      ? `<button class="btn btn-primary btn-block btn-sm" data-act="profile">📶 Conectar automáticamente</button>
          <p class="wifi-help">Pulsa <b>Permitir</b>, ve a <b>Ajustes → Perfil descargado → Instalar</b> y listo.</p>`
-      : `<button class="btn btn-primary btn-block" data-act="copy">📋 Copiar contraseña</button>
-         <p class="wifi-help">${platform === 'android'
+      : `<p class="wifi-help">${platform === 'android'
            ? 'Ve a <b>Ajustes → WiFi</b>, elige la red y pega la contraseña. O escanea el QR desde otro móvil.'
            : 'Elige la red en los ajustes de WiFi y pega la contraseña.'}</p>`;
 
+    // Compacto: una línea con la red y "Copiar"; lo demás se despliega.
     root.innerHTML = `
-      <div class="card wifi">
-        <div class="wifi-head">
-          <span class="info-icon sky">📶</span>
-          <div><small>WiFi de la boda</small><b>${esc(wifi.ssid)}</b></div>
+      <div class="card wifi wifi-mini">
+        <div class="wifi-line">
+          <span class="mini-icon sky">📶</span>
+          <div class="wifi-text"><small>WiFi</small><b>${esc(wifi.ssid)}</b></div>
+          ${wifi.isOpen ? '<span class="wifi-open">Abierta</span>' : '<button class="wifi-copy" data-act="copy">Copiar clave</button>'}
         </div>
-        ${wifi.isOpen ? '<p class="wifi-help">Red abierta, sin contraseña.</p>' : `
-        <button class="wifi-pass" data-act="copy" aria-label="Copiar contraseña">
-          <span><small>Contraseña</small><code>${esc(wifi.password)}</code></span>
-          <span class="wifi-copy">Copiar</span>
-        </button>`}
-        ${wifi.isOpen ? '' : connect}
         <details class="wifi-qr">
-          <summary>Ver código QR</summary>
+          <summary>${wifi.isOpen ? 'Ver código QR' : 'Ver contraseña, QR y conectar'}</summary>
+          ${wifi.isOpen ? '' : `<p class="wifi-pass-line">Contraseña: <code>${esc(wifi.password)}</code></p>${connect}`}
           <div class="qr-box"><div class="loader"></div></div>
           <p class="wifi-help">Escanéalo con la cámara de otro móvil para conectarlo al instante.</p>
         </details>

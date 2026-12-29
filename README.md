@@ -8,6 +8,7 @@ juego de clicks con el perro y panel de administración.
 ```
 index.html
 styles/main.css
+assets/img/historia/   fotos de "Nuestra historia" (ver timeline en config.js)
 assets/img/            pareja.webp, perro.webp (juego) y perro-burbuja.webp (burbujas)
 lib/                   jszip (ZIP del álbum) y qrcode (QR del WiFi), se cargan solo al usarse
 sw.js                  service worker: caché de la web y de las fotos en el móvil
@@ -107,3 +108,15 @@ o imprimir. Quien lo abre se registra solo con su nombre, usuario y contraseña,
 (siempre como invitado, nunca como administrador). "Cambiar" o "Desactivar" invalida el enlace anterior;
 los ya registrados siguen entrando. Funciones: `new_invite`, `get_invite`, `disable_invite`,
 `check_invite`, `register_guest` (al final de `supabase/schema.sql`).
+
+## Comida (alergias)
+
+Pestaña **🍽️ Comida**: cada invitado marca sus alergias, intolerancias o dieta (o "No tengo ninguna").
+Solo él ve lo suyo; los administradores ven en la misma pestaña el resumen con totales, quién falta por
+contestar y un botón para copiar el texto y mandárselo al catering. Tabla `diets` (no se borra en el
+reinicio del día de la boda). Funciones: `get_my_diet`, `set_my_diet`, `list_diets`.
+
+## Nuestra historia
+
+Al final de Inicio. Se edita en `src/config.js` → `timeline`: año, título, texto y foto
+(`assets/img/historia/...`). Al final se añade solo "…y ahora, ¡nos casamos!".

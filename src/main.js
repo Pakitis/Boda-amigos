@@ -7,11 +7,13 @@ import { SupabasePhotoRepository } from './data/repository/SupabasePhotoReposito
 import { SupabaseScoreRepository } from './data/repository/SupabaseScoreRepository.js';
 import { SupabaseWifiRepository } from './data/repository/SupabaseWifiRepository.js';
 import { SupabaseInviteRepository } from './data/repository/SupabaseInviteRepository.js';
+import { SupabaseDietRepository } from './data/repository/SupabaseDietRepository.js';
 import { LocalUserRepository } from './data/repository/LocalUserRepository.js';
 import { LocalPhotoRepository } from './data/repository/LocalPhotoRepository.js';
 import { LocalScoreRepository } from './data/repository/LocalScoreRepository.js';
 import { LocalWifiRepository } from './data/repository/LocalWifiRepository.js';
 import { LocalInviteRepository } from './data/repository/LocalInviteRepository.js';
+import { LocalDietRepository } from './data/repository/LocalDietRepository.js';
 import { IndexedDbUploadQueueRepository } from './data/repository/IndexedDbUploadQueueRepository.js';
 import { AuthService } from './service/AuthService.js';
 import { PhotoService } from './service/PhotoService.js';
@@ -21,6 +23,7 @@ import { WeddingService } from './service/WeddingService.js';
 import { WifiService } from './service/WifiService.js';
 import { UploadService } from './service/UploadService.js';
 import { InviteService } from './service/InviteService.js';
+import { DietService } from './service/DietService.js';
 import { AppController } from './api/AppController.js';
 
 function createRepositories() {
@@ -34,6 +37,7 @@ function createRepositories() {
       scores: new SupabaseScoreRepository(api),
       wifi: new SupabaseWifiRepository(api),
       invites: new SupabaseInviteRepository(api),
+      diets: new SupabaseDietRepository(api),
     };
   }
   const users = new LocalUserRepository();
@@ -44,6 +48,7 @@ function createRepositories() {
     scores: new LocalScoreRepository(),
     wifi: new LocalWifiRepository(users),
     invites: new LocalInviteRepository(users),
+    diets: new LocalDietRepository(users),
   };
 }
 
@@ -63,6 +68,7 @@ const app = new AppController({
   gameService: new GameService(repos.scores, auth),
   guestService,
   inviteService: new InviteService(repos.invites, auth, guestService),
+  dietService: new DietService(repos.diets, auth),
   wifiService: new WifiService(repos.wifi, auth, CONFIG),
 });
 

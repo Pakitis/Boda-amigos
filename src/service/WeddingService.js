@@ -1,3 +1,5 @@
+import { TimelineEvent } from '../domain/model/TimelineEvent.js';
+
 export class WeddingService {
   constructor(config) {
     this.config = config;
@@ -29,5 +31,10 @@ export class WeddingService {
 
   formattedEnd() {
     return this.end.toLocaleDateString('es-ES', { day: 'numeric', month: 'long' }) + ', ' + this.formattedTime(this.end);
+  }
+
+  /** Cronología de la pareja, de lo más antiguo a lo más reciente (definida en config.js). */
+  timeline() {
+    return (this.config.timeline || []).map((e) => new TimelineEvent(e));
   }
 }
