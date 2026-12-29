@@ -90,9 +90,10 @@ export class TimelineController {
           <button class="tl-sheet-close" aria-label="Cerrar">✕</button>
         </header>
         ${event.text ? `<p class="tl-sheet-text">${esc(event.text)}</p>` : ''}
-        <div class="tl-sheet-grid ${event.photos.length === 1 ? 'single' : ''}">
+        <div class="tl-strip" style="--visible: ${Math.min(event.photos.length, 4)}">
           ${event.photos.map((src, i) => `<button class="tl-sheet-photo" data-i="${i}">${img(src, `alt="${esc(event.year)} (${i + 1})" decoding="async"`)}</button>`).join('')}
         </div>
+        ${event.photos.length > 4 ? '<p class="tl-strip-hint">Desliza para ver más ‹ ›</p>' : ''}
       </div>`;
     sheet.addEventListener('click', (e) => {
       if (e.target === sheet || e.target.closest('.tl-sheet-close')) return this.closeSheet();
@@ -102,16 +103,38 @@ export class TimelineController {
     document.body.appendChild(sheet);
     document.body.classList.add('no-scroll');
     requestAnimationFrame(() => sheet.classList.add('open'));
+    this.autoSlide(sheet.querySelector('.tl-strip'), event.photos.length);
 
     // El botón "atrás" del móvil cierra el desplegable en vez de salir de la web.
     history.pushState({ tlSheet: true }, '');
-    this.onPop = () => { if (this.viewerEl) this.closeViewer(false); else this.closeSheet(false); };
+    // Según dónde quede el historial: cierra solo la foto grande o también el desplegable.
+    this.onPop = () => {
+      if (this.viewerEl) this.closeViewer(false);
+      if (!history.state?.tlSheet) this.closeSheet(false);
+    };
     addEventListener('popstate', this.onPop);
     this.onKey = (e) => { if (e.key === 'Escape') { if (this.viewerEl) this.closeViewer(); else this.closeSheet(); } };
     addEventListener('keydown', this.onKey);
   }
 
+  /** Si hay más fotos de las que caben, la fila avanza sola; se para al tocarla. */
+  autoSlide(strip, total) {
+    clearInterval(this.slideTimer);
+    if (total <= 4 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let paused = false;
+    const pause = () => { paused = true; clearTimeout(this.resume); this.resume = setTimeout(() => { paused = false; }, 6000); };
+    ['touchstart', 'pointerdown', 'wheel'].forEach((ev) => strip.addEventListener(ev, pause, { passive: true }));
+    this.slideTimer = setInterval(() => {
+      if (paused || this.viewerEl) return;
+      const step = strip.firstElementChild.getBoundingClientRect().width + 8;
+      const atEnd = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
+      strip.scrollTo({ left: atEnd ? 0 : strip.scrollLeft + step, behavior: 'smooth' });
+    }, 2600);
+  }
+
   closeSheet(back = true) {
+    clearInterval(this.slideTimer);
+    clearTimeout(this.resume);
     if (!this.sheet) return;
     const sheet = this.sheet;
     this.sheet = null;

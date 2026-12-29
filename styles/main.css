@@ -739,3 +739,16 @@ body.no-scroll { overflow: hidden; }
 .tl-viewer-slide img { max-width: 100%; max-height: 100%; border-radius: 14px; object-fit: contain; }
 .tl-viewer-close { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 14px); right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font-size: 17px; cursor: pointer; }
 .tl-viewer-count { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 22px); color: #fff; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, .14); padding: 4px 12px; border-radius: 999px; }
+
+/* Fila horizontal: como mucho 4 fotos a la vez, el resto se desliza */
+.tl-strip {
+  --gap: 8px;
+  display: flex; gap: var(--gap); overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none; margin: 0 -16px; padding: 0 16px 4px; scroll-padding: 0 16px;
+}
+.tl-strip::-webkit-scrollbar { display: none; }
+.tl-strip .tl-sheet-photo {
+  flex: 0 0 calc((100% - (var(--visible) - 1) * var(--gap)) / var(--visible));
+  scroll-snap-align: start; border-radius: 14px;
+}
+.tl-strip-hint { margin: 10px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
