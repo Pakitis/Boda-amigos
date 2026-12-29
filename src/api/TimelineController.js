@@ -18,10 +18,11 @@ export class TimelineController {
             <li class="tl-item ${i % 2 ? 'tl-right' : 'tl-left'}">
               <span class="tl-dot" aria-hidden="true"></span>
               <span class="tl-year">${esc(e.year)}</span>
-              <article class="tl-card">
+              <article class="tl-card" data-event="${i}" role="button" tabindex="0" aria-label="Ver las fotos de ${esc(e.year)}">
                 ${this.photos(e)}
                 ${e.title ? `<h3>${esc(e.title)}</h3>` : ''}
                 ${e.text ? `<p>${esc(e.text)}</p>` : ''}
+                ${e.photos.length ? `<span class="tl-open">${e.photos.length > 1 ? `Ver las ${e.photos.length} fotos` : 'Ver foto'} ›</span>` : ''}
               </article>
             </li>`).join('')}
           <li class="tl-item tl-end">
@@ -41,6 +42,12 @@ export class TimelineController {
       });
     }, { rootMargin: '0px 0px -10% 0px' });
     root.querySelectorAll('.tl-item').forEach((el) => this.observer.observe(el));
+
+    // Al tocar un año se abre el desplegable con todas sus fotos.
+    this.events = events;
+    const open = (card) => { if (card && this.events[card.dataset.event].photos.length) this.openSheet(this.events[card.dataset.event]); };
+    root.addEventListener('click', (e) => open(e.target.closest('.tl-card')));
+    root.addEventListener('keydown', (e) => { if (e.key === 'Enter') open(e.target.closest('.tl-card')); });
 
     // Carruseles: el punto y el contador siguen a la foto que se ve.
     root.querySelectorAll('.tl-carousel').forEach((c) => {
@@ -69,5 +76,82 @@ export class TimelineController {
       </div>`;
   }
 
-  destroy() { this.observer?.disconnect(); }
+  /** Desplegable desde abajo con todas las fotos del año. */
+  openSheet(event) {
+    this.closeSheet(false);
+    const sheet = this.sheet = document.createElement('div');
+    sheet.className = 'tl-sheet';
+    sheet.innerHTML = `
+      <div class="tl-sheet-panel" role="dialog" aria-modal="true" aria-label="Fotos de ${esc(event.year)}">
+        <span class="tl-sheet-handle" aria-hidden="true"></span>
+        <header class="tl-sheet-head">
+          <div><b>${esc(event.year)}</b>${event.title ? `<span>${esc(event.title)}</span>` : ''}</div>
+          <small>${event.photos.length} ${event.photos.length === 1 ? 'foto' : 'fotos'}</small>
+          <button class="tl-sheet-close" aria-label="Cerrar">✕</button>
+        </header>
+        ${event.text ? `<p class="tl-sheet-text">${esc(event.text)}</p>` : ''}
+        <div class="tl-sheet-grid ${event.photos.length === 1 ? 'single' : ''}">
+          ${event.photos.map((src, i) => `<button class="tl-sheet-photo" data-i="${i}">${img(src, `alt="${esc(event.year)} (${i + 1})" decoding="async"`)}</button>`).join('')}
+        </div>
+      </div>`;
+    sheet.addEventListener('click', (e) => {
+      if (e.target === sheet || e.target.closest('.tl-sheet-close')) return this.closeSheet();
+      const photo = e.target.closest('.tl-sheet-photo');
+      if (photo) this.openViewer(event, Number(photo.dataset.i));
+    });
+    document.body.appendChild(sheet);
+    document.body.classList.add('no-scroll');
+    requestAnimationFrame(() => sheet.classList.add('open'));
+
+    // El botón "atrás" del móvil cierra el desplegable en vez de salir de la web.
+    history.pushState({ tlSheet: true }, '');
+    this.onPop = () => { if (this.viewerEl) this.closeViewer(false); else this.closeSheet(false); };
+    addEventListener('popstate', this.onPop);
+    this.onKey = (e) => { if (e.key === 'Escape') { if (this.viewerEl) this.closeViewer(); else this.closeSheet(); } };
+    addEventListener('keydown', this.onKey);
+  }
+
+  closeSheet(back = true) {
+    if (!this.sheet) return;
+    const sheet = this.sheet;
+    this.sheet = null;
+    this.closeViewer(false);
+    removeEventListener('popstate', this.onPop);
+    removeEventListener('keydown', this.onKey);
+    if (back && history.state?.tlSheet) history.back();
+    document.body.classList.remove('no-scroll');
+    sheet.classList.remove('open');
+    setTimeout(() => sheet.remove(), 250);
+  }
+
+  /** Foto en grande, deslizando para pasar a la siguiente. */
+  openViewer(event, index) {
+    const v = this.viewerEl = document.createElement('div');
+    v.className = 'tl-viewer';
+    v.innerHTML = `
+      <button class="tl-viewer-close" aria-label="Volver">✕</button>
+      <div class="tl-viewer-track">${event.photos.map((src) => `<div class="tl-viewer-slide">${img(src, 'alt="" decoding="async"')}</div>`).join('')}</div>
+      ${event.photos.length > 1 ? `<span class="tl-viewer-count"></span>` : ''}`;
+    const track = v.querySelector('.tl-viewer-track');
+    const count = v.querySelector('.tl-viewer-count');
+    const update = () => { if (count) count.textContent = `${Math.round(track.scrollLeft / track.clientWidth) + 1} / ${event.photos.length}`; };
+    track.addEventListener('scroll', update, { passive: true });
+    v.addEventListener('click', (e) => { if (e.target.closest('.tl-viewer-close') || e.target.classList.contains('tl-viewer-slide')) this.closeViewer(); });
+    document.body.appendChild(v);
+    track.scrollLeft = index * track.clientWidth;
+    update();
+    history.pushState({ tlSheet: true, viewer: true }, '');
+  }
+
+  closeViewer(back = true) {
+    if (!this.viewerEl) return;
+    this.viewerEl.remove();
+    this.viewerEl = null;
+    if (back && history.state?.viewer) history.back();
+  }
+
+  destroy() {
+    this.observer?.disconnect();
+    this.closeSheet(false);
+  }
 }
