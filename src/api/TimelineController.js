@@ -53,7 +53,7 @@ export class TimelineController {
       else if (ev.photos.length) this.openViewer(ev, 0);
     };
     root.addEventListener('click', (e) => {
-      const photo = e.target.closest('.tl-spread-photo');
+      const photo = e.target.closest('.tl-spread-card');
       if (photo) return this.openViewer(this.events[photo.dataset.event], Number(photo.dataset.i));
       open(e.target.closest('.tl-card'));
     });
@@ -122,25 +122,17 @@ export class TimelineController {
     const i = Number(card.dataset.event);
     const event = this.events[i];
     const spread = document.createElement('div');
-    // Las demás fotos del año (la 1.ª ya se ve en la tarjeta), una a una y del mismo tamaño.
+    // Las demás fotos del año (la 1.ª ya está en la tarjeta), cada una en su tarjeta, en fila
+    // desde la línea hasta el borde de la pantalla; la siguiente asoma para invitar a deslizar.
     const rest = event.photos.slice(1);
     const total = event.photos.length;
     spread.className = 'tl-spread';
-    spread.innerHTML = `
-      <div class="tl-spread-track">
-        ${rest.map((src, k) => `<button class="tl-spread-photo" data-event="${i}" data-i="${k + 1}" aria-label="Ver en grande la foto ${k + 2} de ${esc(event.year)}">${img(src, 'alt="" decoding="async"')}</button>`).join('')}
-      </div>
-      <span class="tl-count">2/${total}</span>
-      ${rest.length > 1 ? `<div class="tl-dots">${rest.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>
-      <span class="tl-spread-hint">${i % 2 ? '‹ desliza' : 'desliza ›'}</span>` : ''}`;
-    const track = spread.querySelector('.tl-spread-track');
-    const dots = [...spread.querySelectorAll('.tl-dots i')];
-    const count = spread.querySelector('.tl-count');
-    track.addEventListener('scroll', () => {
-      const n = Math.round(track.scrollLeft / track.clientWidth);
-      dots.forEach((d, j) => d.classList.toggle('on', j === n));
-      count.textContent = `${n + 2}/${total}`;
-    }, { passive: true });
+    spread.innerHTML = rest.map((src, k) => `
+      <button class="tl-spread-card" data-event="${i}" data-i="${k + 1}" aria-label="Ver en grande la foto ${k + 2} de ${esc(event.year)}">
+        <span class="tl-spread-photo">${img(src, 'alt="" decoding="async"')}</span>
+        <span class="tl-count">${k + 2}/${total}</span>
+      </button>`).join('');
+    const track = spread;
     item.appendChild(spread);
     item.classList.add('spread-open');
     card.querySelector('.tl-open').textContent = 'Ocultar';
@@ -150,12 +142,11 @@ export class TimelineController {
     this.autoSlide(track, rest.length);
   }
 
-  /** El desplegable ocupa exactamente la altura de la tarjeta. */
+  /** La fila empieza a la misma altura que la tarjeta. */
   place() {
     if (!this.open) return;
     const { card, spread } = this.open;
     spread.style.top = `${card.offsetTop}px`;
-    spread.style.height = `${card.offsetHeight}px`;
   }
 
   closeSpread() {
@@ -170,17 +161,20 @@ export class TimelineController {
     setTimeout(() => spread.remove(), 300);
   }
 
-  /** Si quedan varias fotos, pasan solas una a una; se para al tocarla. */
+  /** Si hay varias tarjetas, la fila avanza sola de una en una; se para al tocarla. */
   autoSlide(track, total) {
     if (total <= 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let paused = false;
     const pause = () => { paused = true; clearTimeout(this.resume); this.resume = setTimeout(() => { paused = false; }, 6000); };
     ['touchstart', 'pointerdown', 'wheel'].forEach((ev) => track.addEventListener(ev, pause, { passive: true }));
+    const dir = getComputedStyle(track).direction === 'rtl' ? -1 : 1;
     this.slideTimer = setInterval(() => {
       if (paused || this.viewerEl) return;
-      const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
-      track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + track.clientWidth, behavior: 'smooth' });
-    }, 3500);
+      const step = track.firstElementChild.getBoundingClientRect().width + 12;
+      const pos = Math.abs(track.scrollLeft);
+      const atEnd = pos + track.clientWidth >= track.scrollWidth - 4;
+      track.scrollTo({ left: atEnd ? 0 : dir * (pos + step), behavior: 'smooth' });
+    }, 3000);
   }
 
   /** Foto en grande, deslizando para pasar a la siguiente. */

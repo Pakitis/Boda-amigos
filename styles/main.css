@@ -716,25 +716,28 @@ body.no-scroll { overflow: hidden; }
 .tl-viewer-close { position: absolute; z-index: 1; top: calc(env(safe-area-inset-top) + 14px); right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; font-size: 17px; cursor: pointer; }
 .tl-viewer-count { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 22px); color: #fff; font-size: 14px; font-weight: 700; background: rgba(255, 255, 255, .14); padding: 4px 12px; border-radius: 999px; }
 
-/* ---- Fotos del año desplegadas al otro lado de la línea ---- */
+/* ---- Fotos del año en fila, al otro lado de la línea ---- */
+/* Ancho: desde la línea hasta el borde de la pantalla (cada tarjeta mide como la de la vista previa). */
 .tl-spread {
-  position: absolute; z-index: 2; width: calc(100% - 32px);
+  --card: calc(100% - 34px);
+  position: absolute; z-index: 2; width: calc(100% + 2px);
+  display: flex; align-items: flex-start; gap: 12px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding: 0 0 18px; margin-bottom: -18px; /* deja ver la sombra */
   opacity: 0; transition: opacity .3s, transform .35s cubic-bezier(.2, .8, .2, 1);
 }
-.tl-left .tl-spread { left: calc(100% + 16px); transform: translateX(-24px) scale(.92); transform-origin: left center; }
-.tl-right .tl-spread { right: calc(100% + 16px); transform: translateX(24px) scale(.92); transform-origin: right center; }
+.tl-spread::-webkit-scrollbar { display: none; }
+.tl-left .tl-spread { left: calc(100% + 16px); transform: translateX(-24px); }
+.tl-right .tl-spread { right: calc(100% + 16px); transform: translateX(24px); direction: rtl; }
 .tl-spread.open { opacity: 1; transform: none; }
-/* Misma "tarjeta" que la de la vista previa: foto 4:5 del mismo tamaño, deslizable */
-.tl-spread { background: #fff; border-radius: 18px; padding: 8px; box-shadow: 0 10px 24px -14px rgba(150, 100, 130, .5); }
-.tl-spread-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 12px; }
-.tl-spread-track::-webkit-scrollbar { display: none; }
-.tl-spread-photo {
-  flex: 0 0 100%; aspect-ratio: 4 / 5; scroll-snap-align: center; padding: 0; border: 0;
-  background: linear-gradient(135deg, #fde3ea, #ece3fb); cursor: zoom-in;
+.tl-spread-card {
+  direction: ltr; position: relative; flex: 0 0 calc((100% - 2px) - 32px); scroll-snap-align: start;
+  padding: 8px; border: 0; border-radius: 18px; background: #fff; cursor: zoom-in;
+  box-shadow: 0 10px 24px -14px rgba(150, 100, 130, .5);
 }
+.tl-spread-photo { display: block; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, #fde3ea, #ece3fb); }
 .tl-spread-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .tl-spread .tl-count { top: 16px; right: 16px; }
-.tl-spread-hint { display: block; margin-top: 8px; text-align: center; font-size: 12px; font-weight: 700; color: #c06a8a; }
 .spread-open .tl-card { box-shadow: 0 0 0 2px #f3b2c1, 0 10px 24px -14px rgba(150, 100, 130, .5); }
 
 /* ---- En la cronología: la barra inferior se esconde y aparece "volver arriba" ---- */
