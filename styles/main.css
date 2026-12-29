@@ -751,3 +751,6 @@ body.in-story .tabbar { transform: translate(-50%, calc(100% + 30px)); opacity: 
 body.in-story .to-top { transform: translate(-50%, 0) scale(1); opacity: 1; pointer-events: auto; }
 .to-top:active { transform: translate(-50%, 0) scale(.92); }
 @media (prefers-reduced-motion: reduce) { .tabbar, .to-top { transition: none; } }
+
+/* Sin zoom por doble toque (los toques siguen siendo instantáneos) */
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }

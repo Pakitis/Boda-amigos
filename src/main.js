@@ -25,6 +25,7 @@ import { UploadService } from './service/UploadService.js';
 import { InviteService } from './service/InviteService.js';
 import { DietService } from './service/DietService.js';
 import { AppController } from './api/AppController.js';
+import { disableZoom } from './api/noZoom.js';
 
 function createRepositories() {
   const { url, anonKey } = CONFIG.supabase;
@@ -57,6 +58,8 @@ const wedding = new WeddingService(CONFIG);
 const auth = new AuthService(repos.users);
 const guestService = new GuestService(repos.users, auth);
 const uploadService = new UploadService(new IndexedDbUploadQueueRepository(), repos.photos, auth);
+
+disableZoom();
 
 const app = new AppController({
   config: CONFIG,
