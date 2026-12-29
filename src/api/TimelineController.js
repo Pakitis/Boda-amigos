@@ -45,7 +45,12 @@ export class TimelineController {
 
     // Al tocar un año, sus fotos se despliegan en el lado contrario, a la misma altura.
     this.events = events;
-    const open = (card) => { if (card && this.events[card.dataset.event].photos.length) this.toggleSpread(card); };
+    const open = (card) => {
+      if (!card) return;
+      const ev = this.events[card.dataset.event];
+      if (ev.photos.length > 1) this.toggleSpread(card);
+      else if (ev.photos.length) this.openViewer(ev, 0);
+    };
     root.addEventListener('click', (e) => {
       const photo = e.target.closest('.tl-spread-photo');
       if (photo) return this.openViewer(this.events[photo.dataset.event], Number(photo.dataset.i));
@@ -83,7 +88,7 @@ export class TimelineController {
   }
 
   openLabel(e, i) {
-    const text = e.photos.length > 1 ? `Ver las ${e.photos.length} fotos` : 'Ver foto';
+    const text = e.photos.length > 1 ? `Ver las ${e.photos.length} fotos` : 'Ver en grande';
     return i % 2 ? `‹ ${text}` : `${text} ›`;
   }
 
@@ -96,27 +101,32 @@ export class TimelineController {
     const i = Number(card.dataset.event);
     const event = this.events[i];
     const spread = document.createElement('div');
-    const rows = event.photos.length > 2 ? 2 : 1;
-    // Páginas de 4 fotos (2×2), que se pasan deslizando hacia la izquierda.
-    const pages = [];
-    for (let n = 0; n < event.photos.length; n += 4) pages.push(event.photos.slice(n, n + 4));
+    // Las demás fotos del año (la 1.ª ya se ve en la tarjeta), una a una y del mismo tamaño.
+    const rest = event.photos.slice(1);
+    const total = event.photos.length;
     spread.className = 'tl-spread';
-    spread.style.setProperty('--rows', rows);
     spread.innerHTML = `
       <div class="tl-spread-track">
-        ${pages.map((page, pi) => `<div class="tl-spread-page">${page.map((src, k) => {
-          const n = pi * 4 + k;
-          return `<button class="tl-spread-photo" data-event="${i}" data-i="${n}" aria-label="Ver en grande la foto ${n + 1} de ${esc(event.year)}">${img(src, 'alt="" decoding="async"')}</button>`;
-        }).join('')}</div>`).join('')}
+        ${rest.map((src, k) => `<button class="tl-spread-photo" data-event="${i}" data-i="${k + 1}" aria-label="Ver en grande la foto ${k + 2} de ${esc(event.year)}">${img(src, 'alt="" decoding="async"')}</button>`).join('')}
       </div>
-      ${event.photos.length > 4 ? `<span class="tl-spread-hint">${i % 2 ? '›' : '‹'} desliza</span>` : ''}`;
+      <span class="tl-count">2/${total}</span>
+      ${rest.length > 1 ? `<div class="tl-dots">${rest.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>
+      <span class="tl-spread-hint">${i % 2 ? '‹ desliza' : 'desliza ›'}</span>` : ''}`;
+    const track = spread.querySelector('.tl-spread-track');
+    const dots = [...spread.querySelectorAll('.tl-dots i')];
+    const count = spread.querySelector('.tl-count');
+    track.addEventListener('scroll', () => {
+      const n = Math.round(track.scrollLeft / track.clientWidth);
+      dots.forEach((d, j) => d.classList.toggle('on', j === n));
+      count.textContent = `${n + 2}/${total}`;
+    }, { passive: true });
     item.appendChild(spread);
     item.classList.add('spread-open');
     card.querySelector('.tl-open').textContent = 'Ocultar';
     this.open = { item, card, spread, event, i };
     this.place();
     requestAnimationFrame(() => spread.classList.add('open'));
-    this.autoSlide(spread.querySelector('.tl-spread-track'), event.photos.length);
+    this.autoSlide(track, rest.length);
   }
 
   /** El desplegable ocupa exactamente la altura de la tarjeta. */
@@ -139,9 +149,9 @@ export class TimelineController {
     setTimeout(() => spread.remove(), 300);
   }
 
-  /** Con más de 4 fotos, avanza sola de 2 en 2 columnas; se para al tocarla. */
+  /** Si quedan varias fotos, pasan solas una a una; se para al tocarla. */
   autoSlide(track, total) {
-    if (total <= 4 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (total <= 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let paused = false;
     const pause = () => { paused = true; clearTimeout(this.resume); this.resume = setTimeout(() => { paused = false; }, 6000); };
     ['touchstart', 'pointerdown', 'wheel'].forEach((ev) => track.addEventListener(ev, pause, { passive: true }));
@@ -149,7 +159,7 @@ export class TimelineController {
       if (paused || this.viewerEl) return;
       const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
       track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + track.clientWidth, behavior: 'smooth' });
-    }, 3000);
+    }, 3500);
   }
 
   /** Foto en grande, deslizando para pasar a la siguiente. */
