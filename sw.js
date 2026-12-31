@@ -2,7 +2,7 @@
 // - Web (HTML, JS, CSS, imágenes propias): primero la red; si no hay cobertura, la copia guardada.
 // - Fotos del álbum (nombres únicos, nunca cambian): primero la copia guardada → se ven al instante
 //   y no se gastan datos ni el límite de descarga de Supabase en volver a bajarlas.
-const VERSION = 'v19';
+const VERSION = 'v20';
 const APP = `boda-app-${VERSION}`;
 const THUMBS = `boda-mini-${VERSION}`;
 const FULL = `boda-fotos-${VERSION}`;
@@ -30,8 +30,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keep = [APP, THUMBS, FULL];
-    for (const key of await caches.keys()) if (!keep.includes(key)) await caches.delete(key);
+    let updated = false;
+    for (const key of await caches.keys()) if (!keep.includes(key)) { await caches.delete(key); updated = true; }
     await self.clients.claim();
+    // Había una versión anterior: recarga las pestañas abiertas para que usen la nueva al momento.
+    if (updated) for (const client of await self.clients.matchAll({ type: 'window' })) client.navigate(client.url).catch(() => {});
   })());
 });
 

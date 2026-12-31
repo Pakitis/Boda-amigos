@@ -22,6 +22,16 @@ export class AppController {
     this.deps = deps;
     this.current = null;
     addEventListener('hashchange', () => this.route());
+    // Al volver a la web (desbloquear el móvil, cambiar de app): busca versión nueva y
+    // comprueba si debe verse la cuenta atrás o ya la web completa.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      navigator.serviceWorker?.getRegistration().then((r) => r?.update()).catch(() => {});
+      const { auth, wedding } = this.deps;
+      if (!auth.user || !this.root) return;
+      const locked = wedding.isLockedFor(auth.user);
+      if (locked !== (this.current instanceof CountdownGateController) && location.hash !== '#espera') this.route();
+    });
   }
 
   async start(root) {
