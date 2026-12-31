@@ -757,3 +757,113 @@ body.in-story .to-top { transform: translate(-50%, 0) scale(1); opacity: 1; poin
 
 /* Sin zoom por doble toque (los toques siguen siendo instantáneos) */
 html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* ───────────── Pantalla de espera (invitados hasta la boda) ───────────── */
+.gate {
+  position: relative; min-height: 100dvh; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: calc(env(safe-area-inset-top) + 40px) 22px calc(env(safe-area-inset-bottom) + 30px);
+  background:
+    radial-gradient(90% 50% at 15% 0%, #fbd3de 0%, transparent 60%),
+    radial-gradient(80% 45% at 100% 25%, #e3d6fa 0%, transparent 60%),
+    radial-gradient(100% 50% at 50% 105%, #d3efdf 0%, transparent 60%),
+    #fdf6f3;
+}
+.gate > * { position: relative; z-index: 1; }
+.gate-bg { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; }
+.gate-bg i {
+  position: absolute; bottom: -40px; left: calc(var(--i) * 7.3% + 2%); font-style: normal;
+  font-size: calc(14px + (var(--i) % 4) * 5px); opacity: .55;
+  animation: gate-float calc(14s + (var(--i) % 5) * 3s) linear infinite; animation-delay: calc(var(--i) * -1.7s);
+}
+@keyframes gate-float {
+  0% { transform: translateY(0) rotate(0); opacity: 0; }
+  10% { opacity: .6; }
+  100% { transform: translateY(-110dvh) rotate(200deg); opacity: 0; }
+}
+.gate-logout {
+  position: absolute !important; top: calc(env(safe-area-inset-top) + 12px); right: 14px;
+  border: 0; background: rgba(255, 255, 255, .6); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  color: var(--muted); font: 600 13px var(--sans); padding: 7px 14px; border-radius: 999px; cursor: pointer;
+}
+.gate-hello { margin: 0 0 14px; font-weight: 700; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; color: #c48aa3; }
+.gate-photo { position: relative; width: min(54vw, 210px); aspect-ratio: 4 / 5; margin-bottom: 18px; }
+.gate-photo img {
+  position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block;
+  border-radius: 999px 999px 26px 26px; border: 5px solid #fff;
+  box-shadow: 0 24px 50px -20px rgba(160, 90, 130, .55);
+}
+.gate-halo {
+  position: absolute; inset: -14px; border-radius: 999px 999px 36px 36px; z-index: 0;
+  background: conic-gradient(from 0deg, #f7b6c8, #d7c4f5, #bfe5cf, #fbe3b0, #f7b6c8);
+  filter: blur(14px); opacity: .7; animation: gate-spin 12s linear infinite;
+}
+@keyframes gate-spin { to { transform: rotate(360deg); } }
+.gate-names { margin: 0; font-family: var(--script); font-weight: 400; font-size: clamp(46px, 13vw, 60px); line-height: 1.05; color: #5b4656; }
+.gate-names span { font-family: var(--serif); font-style: italic; font-size: .5em; color: var(--lav-deep); vertical-align: middle; }
+.gate-date { margin: 6px 0 22px; font-family: var(--serif); font-size: 19px; font-weight: 600; color: #8a6f84; font-variant-numeric: lining-nums; }
+
+.gate-card {
+  width: 100%; max-width: 420px; padding: 20px 16px 18px; border-radius: 28px;
+  background: rgba(255, 255, 255, .62); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, .9); box-shadow: 0 20px 44px -24px rgba(150, 100, 130, .55);
+}
+.gate-label { margin: 0 0 12px; font-family: var(--serif); font-style: italic; font-size: 20px; color: #b07a95; }
+.gate-count { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gate-unit {
+  padding: 12px 0 9px; border-radius: 18px;
+  background: linear-gradient(160deg, #fff 0%, #fdf0f4 100%);
+  box-shadow: inset 0 -3px 0 rgba(233, 163, 179, .25), 0 8px 16px -12px rgba(150, 100, 130, .5);
+}
+.gate-unit:nth-child(2) { background: linear-gradient(160deg, #fff 0%, #f3eefc 100%); box-shadow: inset 0 -3px 0 rgba(182, 163, 223, .3), 0 8px 16px -12px rgba(150, 100, 130, .5); }
+.gate-unit:nth-child(3) { background: linear-gradient(160deg, #fff 0%, #ecf8f0 100%); box-shadow: inset 0 -3px 0 rgba(147, 199, 163, .3), 0 8px 16px -12px rgba(150, 100, 130, .5); }
+.gate-unit:nth-child(4) { background: linear-gradient(160deg, #fff 0%, #fff6e2 100%); box-shadow: inset 0 -3px 0 rgba(240, 200, 120, .3), 0 8px 16px -12px rgba(150, 100, 130, .5); }
+.gate-unit b { display: block; font-family: var(--serif); font-size: clamp(30px, 9vw, 40px); font-weight: 700; line-height: 1; color: #5b4656; font-variant-numeric: lining-nums tabular-nums; }
+.gate-unit b.tick { animation: gate-tick .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes gate-tick { 0% { transform: translateY(-6px); opacity: .3; } 100% { transform: none; opacity: 1; } }
+.gate-unit small { display: block; margin-top: 5px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.gate-bar { height: 6px; margin: 16px 6px 0; border-radius: 99px; background: #f3e6ec; overflow: hidden; }
+.gate-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f3a6bb, #b9a2e6); transition: width 1s; }
+.gate-msg { margin: 14px 4px 0; font-size: 14px; line-height: 1.45; color: #6b5a66; }
+.gate-msg small { color: var(--muted); font-size: 12.5px; }
+
+.gate-actions { width: 100%; max-width: 420px; display: grid; gap: 10px; margin-top: 18px; }
+.gate-btn {
+  padding: 14px; border-radius: 18px; border: 1px solid #fff; cursor: pointer;
+  background: rgba(255, 255, 255, .7); color: #5b4656; font: 700 15px var(--sans);
+  box-shadow: 0 10px 22px -16px rgba(150, 100, 130, .6);
+}
+.gate-btn-main { background: linear-gradient(135deg, #f6b3c6, #c3aef0); color: #fff; text-shadow: 0 1px 2px rgba(120, 60, 100, .25); }
+.gate-btn:active { transform: scale(.98); }
+
+/* Alergias desde la pantalla de espera */
+.gate-sheet { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; background: rgba(74, 58, 70, 0); transition: background .25s; }
+.gate-sheet.open { background: rgba(74, 58, 70, .45); }
+.gate-sheet-panel {
+  position: relative; width: 100%; max-height: 90dvh; overflow-y: auto; overscroll-behavior: contain;
+  background: var(--bg); border-radius: 26px 26px 0 0; padding: 14px 4px calc(env(safe-area-inset-bottom) + 16px);
+  transform: translateY(100%); transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
+.gate-sheet.open .gate-sheet-panel { transform: none; }
+.gate-sheet-close { position: sticky; top: 0; float: right; margin-right: 12px; z-index: 2; width: 36px; height: 36px; border-radius: 50%; border: 0; background: #f3e9f0; color: #5b4656; font-size: 15px; cursor: pointer; }
+.gate-sheet-panel .page { padding: 0 14px; }
+
+/* ¡Ha llegado el día! */
+.gate-open {
+  position: fixed !important; inset: 0; z-index: 80 !important; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(253, 246, 243, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  animation: gate-fade .5s ease;
+}
+.gate-open p { font-size: 64px; margin: 0; animation: gate-pop .7s cubic-bezier(.2, 1.6, .4, 1); }
+.gate-open h2 { margin: 8px 0 4px; font-family: var(--script); font-weight: 400; font-size: 48px; color: #5b4656; }
+.gate-open small { color: var(--muted); }
+@keyframes gate-fade { from { opacity: 0; } }
+@keyframes gate-pop { from { transform: scale(.2); opacity: 0; } }
+.gate-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.gate-confetti i {
+  position: absolute; top: -20px; left: calc(var(--i) * 2.5%); width: 8px; height: 14px; border-radius: 2px;
+  background: hsl(calc(var(--i) * 37), 75%, 78%);
+  animation: gate-drop calc(1.8s + (var(--i) % 5) * .4s) ease-in forwards; animation-delay: calc((var(--i) % 8) * .08s);
+}
+@keyframes gate-drop { to { transform: translateY(105dvh) rotate(calc(var(--i) * 47deg)); } }
+@media (prefers-reduced-motion: reduce) { .gate-bg i, .gate-halo, .gate-confetti i { animation: none; } }

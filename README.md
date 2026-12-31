@@ -120,3 +120,10 @@ reinicio del día de la boda). Funciones: `get_my_diet`, `set_my_diet`, `list_di
 
 Al final de Inicio. Se edita en `src/config.js` → `timeline`: año, título, texto y foto
 (`assets/img/historia/...`). Al final se añade solo "…y ahora, ¡nos casamos!".
+
+## Pantalla de espera
+
+Los invitados que no son administradores, al entrar o registrarse, solo ven una cuenta atrás hasta
+la hora de la boda (`weddingDate` en `src/config.js`). Desde ahí pueden indicar sus alergias y guardar
+la boda en el calendario. Cuando el contador llega a 0, la web se abre sola para todos. Los
+administradores ven la web normal y pueden ver la pantalla de espera entrando en `#espera`.

@@ -9,6 +9,24 @@ export class WeddingService {
 
   isOver(now = new Date()) { return now >= this.end; }
 
+  /** Los invitados (no administradores) solo ven la cuenta atrás hasta que empieza la boda. */
+  isLockedFor(user, now = new Date()) { return Boolean(user) && !user.isAdmin && now < this.start; }
+
+  /** Archivo de calendario (.ics) con la boda, para guardarla en el móvil. */
+  calendarFile() {
+    const f = (d) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const { coupleNames, venueName = '', venueAddress = '' } = this.config;
+    return [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//boda//ES', 'BEGIN:VEVENT',
+      `UID:boda-${f(this.start)}@boda`, `DTSTAMP:${f(new Date())}`,
+      `DTSTART:${f(this.start)}`, `DTEND:${f(this.end)}`,
+      `SUMMARY:Boda de ${coupleNames}`,
+      `LOCATION:${[venueName, venueAddress].filter(Boolean).join(', ')}`,
+      'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:¡Mañana es la boda!', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR',
+    ].join('\r\n');
+  }
+
   countdown(now = new Date()) {
     const diff = Math.max(0, this.start - now);
     return {

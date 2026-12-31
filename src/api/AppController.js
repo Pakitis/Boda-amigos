@@ -6,6 +6,7 @@ import { PhotosController } from './PhotosController.js';
 import { GameController } from './GameController.js';
 import { AdminController } from './AdminController.js';
 import { FoodController } from './FoodController.js';
+import { CountdownGateController } from './CountdownGateController.js';
 
 const TABS = [
   { id: 'inicio', label: 'Inicio', icon: '💍', Controller: WelcomeController },
@@ -55,6 +56,19 @@ export class AppController {
       this.current.render(this.root);
       return;
     }
+    // Invitados: hasta la hora de la boda solo ven la cuenta atrás.
+    // Los administradores pueden ver esa pantalla con #espera.
+    const { auth, wedding } = this.deps;
+    if (wedding.isLockedFor(auth.user) || (auth.isAdmin && location.hash === '#espera')) {
+      this.current = new CountdownGateController({
+        ...this.deps,
+        onOpen: () => { history.replaceState(null, '', '#inicio'); this.route(); },
+        onLogout: () => this.logout(),
+      });
+      this.current.render(this.root);
+      scrollTo(0, 0);
+      return;
+    }
     const tabs = this.tabs();
     const tab = tabs.find((t) => `#${t.id}` === location.hash) || tabs[0];
     this.renderShell(tab);
@@ -78,16 +92,19 @@ export class AppController {
             <span class="t-icon">${t.icon}</span><span>${t.label}</span>
           </a>`).join('')}
       </nav>`;
-    $('#logout', this.root).addEventListener('click', async () => {
-      const pending = this.deps.uploadService.pendingFor(auth.user.username).length;
-      const ask = pending
-        ? `Tienes ${pending} foto(s) sin subir todavía. Se subirán cuando vuelvas a entrar. ¿Cerrar sesión?`
-        : '¿Cerrar sesión?';
-      if (!(await confirmDialog(ask, { ok: 'Salir' }))) return;
-      await this.deps.gameService.flush();
-      await auth.logout();
-      this.route();
-      this.deps.uploadService.process();
-    });
+    $('#logout', this.root).addEventListener('click', () => this.logout());
+  }
+
+  async logout() {
+    const { auth } = this.deps;
+    const pending = this.deps.uploadService.pendingFor(auth.user.username).length;
+    const ask = pending
+      ? `Tienes ${pending} foto(s) sin subir todavía. Se subirán cuando vuelvas a entrar. ¿Cerrar sesión?`
+      : '¿Cerrar sesión?';
+    if (!(await confirmDialog(ask, { ok: 'Salir' }))) return;
+    await this.deps.gameService.flush();
+    await auth.logout();
+    this.route();
+    this.deps.uploadService.process();
   }
 }
