@@ -127,3 +127,7 @@ Los invitados que no son administradores, al entrar o registrarse, solo ven una 
 la hora de la boda (`weddingDate` en `src/config.js`). Desde ahí pueden indicar sus alergias y guardar
 la boda en el calendario. Cuando el contador llega a 0, la web se abre sola para todos. Los
 administradores ven la web normal y pueden ver la pantalla de espera entrando en `#espera`.
+
+La base de datos también lo impone: `add_photo` rechaza a quien no es admin antes de
+`private.wedding_start()` (12/06/2027 11:30, hora de Madrid). Si se cambia la hora de la boda,
+hay que cambiarla en `src/config.js` y en esa función.

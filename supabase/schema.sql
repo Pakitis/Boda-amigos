@@ -141,6 +141,10 @@ begin
   delete from public.guests where username = p_username; -- borra también sesiones y puntuación
 end $$;
 
+-- Hora de la boda (igual que weddingDate en src/config.js). Antes, solo los admins suben fotos.
+create or replace function private.wedding_start()
+returns timestamptz language sql immutable as $$ select timestamptz '2027-06-12 11:30:00 Europe/Madrid' $$;
+
 drop function if exists public.add_photo(uuid, text, text);
 create or replace function public.add_photo(p_token uuid, p_path text, p_thumb_path text,
                                             p_width int default null, p_height int default null)
@@ -148,6 +152,9 @@ returns void language plpgsql security definer set search_path = public as $$
 declare me public.guests;
 begin
   me := private.require_user(p_token);
+  if not me.is_admin and now() < private.wedding_start() then
+    raise exception 'Las fotos se podrán subir a partir del 12 de junio a las 11:30.' using errcode = 'P0001';
+  end if;
   insert into public.photos(path, thumb_path, uploaded_by, uploaded_by_name, width, height)
   values (p_path, p_thumb_path, me.username, me.name, p_width, p_height);
 end $$;
