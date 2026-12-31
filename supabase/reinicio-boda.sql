@@ -1,5 +1,5 @@
 -- ════════════════════════════════════════════════════════════════
---  Reinicio automático la mañana de la boda (12/06/2027, 06:00 hora de Madrid).
+--  Reinicio automático al empezar el día de la boda (12/06/2027, 00:00 hora de Madrid).
 --  Borra TODAS las fotos (tabla y archivos) y pone el ranking a 0.
 --  Los invitados y sus contraseñas NO se tocan.
 --
@@ -54,6 +54,6 @@ end $$;
 
 revoke all on function private.reiniciar_boda_si_toca() from public, anon, authenticated;
 
--- pg_cron usa la hora UTC: 04:00 UTC = 06:00 en Madrid (horario de verano).
+-- pg_cron usa la hora UTC: 22:00 UTC del 11/06 = 00:00 del 12/06 en Madrid (horario de verano).
 select cron.unschedule('reiniciar-boda') where exists (select 1 from cron.job where jobname = 'reiniciar-boda');
-select cron.schedule('reiniciar-boda', '0 4 12 6 *', 'select private.reiniciar_boda_si_toca()');
+select cron.schedule('reiniciar-boda', '0 22 11 6 *', 'select private.reiniciar_boda_si_toca()');

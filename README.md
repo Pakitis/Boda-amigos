@@ -67,7 +67,7 @@ organizadas en carpetas por invitado.
 ## Reinicio automático el día de la boda
 
 `supabase/reinicio-boda.sql` (ya instalado en el proyecto) programa con pg_cron un reinicio el
-**12/06/2027 a las 06:00 (Madrid)**: borra todas las fotos (también los archivos) y pone el ranking a 0.
+**12/06/2027 a las 00:00 (Madrid)**: borra todas las fotos (también los archivos) y pone el ranking a 0.
 Los invitados no se tocan. Se desprograma solo después de ejecutarse.
 
 - Ver la tarea: `select * from cron.job;`

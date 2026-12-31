@@ -32,5 +32,5 @@ src/
   `curl -X POST https://api.supabase.com/v1/projects/mpxpodphmnrjkjlxrlaz/database/query -H "Content-Type: application/json" -d '{"query":"select ..."}'`
 - Tablas: `guests` (contraseñas con bcrypt), `sessions`, `photos`, `scores`; fotos en el bucket público `fotos`.
 - Confirma con el usuario antes de borrar datos o cambiar tablas: es la boda real.
-- Reinicio programado (pg_cron, tarea `reiniciar-boda`): 12/06/2027 06:00 Madrid, borra fotos y archivos y pone
+- Reinicio programado (pg_cron, tarea `reiniciar-boda`): 12/06/2027 00:00 Madrid, borra fotos y archivos y pone
   clicks a 0 (`supabase/reinicio-boda.sql`). La clave secreta para borrar archivos está en Vault (`boda_storage_key`).
