@@ -28,7 +28,7 @@ export class FirstDrinkController {
           <input type="file" accept="video/*" hidden id="copa-file">
           <input type="file" accept="video/*" capture="user" hidden id="copa-native">
         </div>
-        <h2 class="section-title">Los vídeos <small id="copa-count"></small></h2>
+        <h2 class="section-title" id="copa-title">Los vídeos <small id="copa-count"></small></h2>
         <div class="copa-grid" id="copa-grid"><div class="loader"></div></div>
       </div>`;
 
@@ -40,7 +40,10 @@ export class FirstDrinkController {
     const onFile = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) this.openGalleryPreview(f); };
     $('#copa-file', root).addEventListener('change', onFile);
     $('#copa-native', root).addEventListener('change', onFile);
-    $('#copa-grid', root).addEventListener('click', (e) => {
+    root.addEventListener('click', (e) => {
+      const folder = e.target.closest('[data-folder]');
+      if (folder) { this.folder = folder.dataset.folder; this.draw(); $('#copa-grid', root).scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+      if (e.target.closest('[data-back]')) { this.folder = null; this.draw(); return; }
       const card = e.target.closest('.copa-card[data-id]');
       if (card) this.openPlayer(card.dataset.id);
     });
@@ -60,7 +63,7 @@ export class FirstDrinkController {
 
   async load() {
     try {
-      this.videos = await this.videoService.page({ limit: 60 });
+      this.videos = await this.videoService.page({ limit: 1000 });
       this.failed = false;
     } catch (e) {
       console.error(e);
@@ -74,30 +77,76 @@ export class FirstDrinkController {
     return this.urls.get(p.id);
   }
 
+  /** Carpetas por persona: cada una con sus vídeos de más antiguo (nº 1) a más reciente. */
+  folders() {
+    const me = this.auth.user;
+    const map = new Map();
+    const folder = (username, name) => {
+      if (!map.has(username)) map.set(username, { username, name, videos: [], pending: [] });
+      return map.get(username);
+    };
+    for (const v of this.videos) folder(v.uploadedBy || v.uploadedByName, v.uploadedByName).videos.push(v);
+    const pending = this.videoService.pending().filter((p) => !this.videos.some((v) => v.id === p.id));
+    if (pending.length) folder(me.username, me.name).pending.push(...pending);
+    for (const f of map.values()) {
+      f.videos.sort((a, b) => a.createdAt - b.createdAt);
+      f.pending.sort((a, b) => a.createdAt - b.createdAt);
+      f.count = f.videos.length + f.pending.length;
+      f.cover = f.videos[f.videos.length - 1]?.posterUrl || (f.pending[0] && this.posterFor(f.pending[0])) || '';
+    }
+    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+  }
+
   draw() {
     const grid = this.root && $('#copa-grid', this.root);
     if (!grid?.isConnected) return;
-    const pending = this.videoService.pending().filter((p) => !this.videos.some((v) => v.id === p.id));
+    const me = this.auth.user.username;
+    const folders = this.folders();
+    const total = folders.reduce((n, f) => n + f.count, 0);
+    const current = this.folder && folders.find((f) => f.username === this.folder);
+    if (this.folder && !current) this.folder = null;
+
+    if (!current) {
+      $('#copa-title', this.root).innerHTML = `Los vídeos <small>${total ? `(${total})` : ''}</small>`;
+      grid.className = 'copa-folders';
+      grid.innerHTML = folders.length
+        ? folders.map((f) => `
+          <button class="copa-folder ${f.username === me ? 'mine' : ''}" data-folder="${esc(f.username)}">
+            <span class="copa-folder-cover">${f.cover ? `<img src="${esc(f.cover)}" alt="" loading="lazy" decoding="async">` : '🥂'}</span>
+            <span class="copa-folder-info">
+              <b>${esc(f.name)}${f.username === me ? ' <em>(tú)</em>' : ''}</b>
+              <small>${f.count} ${f.count === 1 ? 'vídeo' : 'vídeos'}${f.pending.length ? ' · subiendo…' : ''}</small>
+            </span>
+            <span class="copa-folder-go" aria-hidden="true">›</span>
+          </button>`).join('')
+        : this.failed
+          ? '<p class="empty">No se han podido cargar los vídeos. Revisa la conexión.</p>'
+          : '<p class="empty">Aún no hay vídeos. ¡Estrena tú el muro con tu «primera» copa! 🍸</p>';
+      return;
+    }
+
+    // Dentro de una carpeta: vídeos numerados por orden de subida (el primero es el nº 1).
+    $('#copa-title', this.root).innerHTML = `
+      <button class="copa-back" data-back aria-label="Volver a todas las carpetas">‹</button>
+      ${esc(current.name)} <small>(${current.count})</small>`;
+    grid.className = 'copa-grid';
+    let n = 0;
     const card = (v) => `
-      <button class="copa-card" data-id="${esc(v.id)}" aria-label="Ver el vídeo de ${esc(v.uploadedByName)}">
+      <button class="copa-card" data-id="${esc(v.id)}" aria-label="Ver el vídeo ${n} de ${esc(v.uploadedByName)}">
         ${v.posterUrl ? `<img src="${esc(v.posterUrl)}" alt="" loading="lazy" decoding="async">` : '<span class="copa-noposter">🥂</span>'}
+        <span class="copa-num">${n}</span>
         <span class="copa-play" aria-hidden="true">▶</span>
         <span class="copa-dur">${fmt(v.duration)}</span>
-        <span class="copa-name">${esc(v.uploadedByName)}</span>
+        <span class="copa-name">${esc(timeAgo(v.createdAt))}</span>
       </button>`;
     const pend = (p) => `
       <div class="copa-card pending">
         <img src="${esc(this.posterFor(p))}" alt="">
+        <span class="copa-num">${n}</span>
         <span class="copa-state">${this.uploads.online ? '<i class="spin"></i> Subiendo…' : '📶 Se subirá al volver la conexión'}</span>
-        <span class="copa-name">Tú</span>
       </div>`;
-    const total = this.videos.length;
-    $('#copa-count', this.root).textContent = total ? `(${total})` : '';
-    grid.innerHTML = pending.length || total
-      ? pending.map(pend).join('') + this.videos.map(card).join('')
-      : this.failed
-        ? '<p class="empty">No se han podido cargar los vídeos. Revisa la conexión.</p>'
-        : '<p class="empty">Aún no hay vídeos. ¡Estrena tú el muro con tu «primera» copa! 🍸</p>';
+    grid.innerHTML = current.videos.map((v) => { n++; return card(v); }).join('')
+      + current.pending.map((p) => { n++; return pend(p); }).join('');
   }
 
   // ───────── Grabar desde la web ─────────
@@ -228,6 +277,7 @@ export class FirstDrinkController {
       this.closeOverlay();
       URL.revokeObjectURL(url);
       toast(this.uploads.online ? '¡Vídeo en camino! 🥂' : 'Sin conexión: se subirá solo al volver 📶');
+      this.folder = this.auth.user.username;
       this.draw();
     } catch (e) {
       console.error(e);
@@ -245,7 +295,7 @@ export class FirstDrinkController {
       <video src="${esc(v.url)}" ${v.posterUrl ? `poster="${esc(v.posterUrl)}"` : ''} autoplay playsinline controls></video>
       <div class="copa-top">
         <button class="copa-round" data-a="close" aria-label="Cerrar">✕</button>
-        <div class="copa-who"><b>${esc(v.uploadedByName)}</b><small>${esc(timeAgo(v.createdAt))}</small></div>
+        <div class="copa-who"><b>${esc(v.uploadedByName)} · nº ${this.numberOf(v)}</b><small>${esc(timeAgo(v.createdAt))}</small></div>
         ${this.auth.isAdmin ? '<button class="copa-round" data-a="delete" aria-label="Borrar vídeo">🗑️</button>' : '<span></span>'}
       </div>`;
     document.body.appendChild(ov);
@@ -263,6 +313,11 @@ export class FirstDrinkController {
         } catch (err) { toast(err.message, 'error'); }
       }
     });
+  }
+
+  numberOf(v) {
+    const f = this.folders().find((x) => x.videos.includes(v));
+    return f ? f.videos.indexOf(v) + 1 : 1;
   }
 
   closeOverlay() {
