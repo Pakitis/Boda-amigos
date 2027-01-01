@@ -43,7 +43,8 @@ export class LocalVideoRepository extends VideoRepository {
 
   async remove(token, videoId) {
     const user = await this.users.resume(token);
-    if (!user?.isAdmin) throw new Error('Solo los administradores pueden borrar vídeos.');
+    const video = ((await LocalDatabase.get('videos')) || []).find((v) => v.id === videoId);
+    if (!user?.isAdmin && video?.uploadedBy !== user?.username) throw new Error('Solo puedes borrar tus propios vídeos.');
     await LocalDatabase.set('videos', ((await LocalDatabase.get('videos')) || []).filter((v) => v.id !== videoId));
     await LocalDatabase.delete(`video:${videoId}`);
     await LocalDatabase.delete(`poster:${videoId}`);

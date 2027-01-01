@@ -443,3 +443,49 @@ begin
     alter publication supabase_realtime add table public.videos;
   end if;
 end $$;
+
+-- ───────────── Borrar de verdad ─────────────
+-- Al borrar una foto o un vídeo se borran también sus archivos del Storage (con la clave
+-- secreta guardada en Vault como 'boda_storage_key'; pg_net la llama en segundo plano).
+create extension if not exists pg_net;
+
+create or replace function private.delete_files(p_bucket text, p_paths text[])
+returns void language plpgsql security definer set search_path = public as $$
+declare key text; p text;
+begin
+  select decrypted_secret into key from vault.decrypted_secrets where name = 'boda_storage_key';
+  if key is null then raise warning 'Falta boda_storage_key en Vault: los archivos no se han borrado'; return; end if;
+  foreach p in array p_paths loop
+    continue when p is null or p = '';
+    perform net.http_delete(
+      url := 'https://mpxpodphmnrjkjlxrlaz.supabase.co/storage/v1/object/' || p_bucket || '/' || p,
+      headers := jsonb_build_object('apikey', key, 'Authorization', 'Bearer ' || key)
+    );
+  end loop;
+end $$;
+
+revoke all on function private.delete_files(text, text[]) from public, anon, authenticated;
+
+create or replace function public.delete_photo(p_token uuid, p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare f public.photos;
+begin
+  perform private.require_admin(p_token);
+  delete from public.photos where id = p_id returning * into f;
+  if f.id is not null then perform private.delete_files('fotos', array[f.path, f.thumb_path]); end if;
+end $$;
+
+-- Un vídeo lo puede borrar quien lo subió o un administrador.
+create or replace function public.delete_video(p_token uuid, p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.guests; v public.videos;
+begin
+  me := private.require_user(p_token);
+  select * into v from public.videos where id = p_id;
+  if v.id is null then return; end if;
+  if not me.is_admin and v.uploaded_by is distinct from me.username then
+    raise exception 'Solo puedes borrar tus propios vídeos.';
+  end if;
+  delete from public.videos where id = p_id;
+  perform private.delete_files('videos', array[v.path, v.poster_path]);
+end $$;

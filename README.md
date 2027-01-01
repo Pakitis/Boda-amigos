@@ -138,7 +138,8 @@ En la pestaña Juego hay un selector entre «Achucha al perro» y «Mi primera c
 cada invitado graba desde la web (cámara frontal o trasera, se para sola a los 30 s) o sube un vídeo
 de la galería (si dura más de 30 s se avisa y no se sube). Los vídeos pesados se reducen en el propio
 móvil a calidad tipo WhatsApp (~1,5 Mbps) antes de subirlos. Sin conexión quedan en cola y se suben
-solos. El muro se actualiza en directo y los administradores pueden borrar vídeos.
+solos. El muro se actualiza en directo. Cada invitado puede borrar sus vídeos y los administradores
+cualquiera; al borrar se elimina también el archivo de Supabase (igual que al borrar una foto).
 
 - Base de datos: tabla `videos`, funciones `add_video` y `delete_video`, bucket `videos` (15 MB).
 - Igual que las fotos: los invitados solo pueden subir desde la hora de la boda y el reinicio de las

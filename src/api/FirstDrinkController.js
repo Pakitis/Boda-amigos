@@ -298,16 +298,17 @@ export class FirstDrinkController {
       <div class="copa-top">
         <button class="copa-round" data-a="close" aria-label="Cerrar">✕</button>
         <div class="copa-who"><b>${esc(v.uploadedByName)} · nº ${this.numberOf(v)}</b><small>${esc(timeAgo(v.createdAt))}</small></div>
-        ${this.auth.isAdmin ? '<button class="copa-round" data-a="delete" aria-label="Borrar vídeo">🗑️</button>' : '<span></span>'}
+        ${this.videoService.canDelete(v) ? '<button class="copa-round" data-a="delete" aria-label="Borrar vídeo">🗑️</button>' : '<span></span>'}
       </div>`;
     document.body.appendChild(ov);
     document.body.classList.add('no-scroll');
     ov.addEventListener('click', async (e) => {
       const a = e.target.closest('[data-a]')?.dataset.a;
       if (a === 'close') this.closeOverlay();
-      if (a === 'delete' && await confirmDialog(`¿Borrar el vídeo de ${v.uploadedByName}?`, { ok: 'Borrar', danger: true })) {
+      if (a === 'delete' && await confirmDialog(v.uploadedBy === this.auth.user.username
+        ? '¿Borrar tu vídeo? Se borrará para siempre.' : `¿Borrar el vídeo de ${v.uploadedByName}? Se borrará para siempre.`, { ok: 'Borrar', danger: true })) {
         try {
-          await this.videoService.remove(v.id);
+          await this.videoService.remove(v);
           this.videos = this.videos.filter((x) => x.id !== v.id);
           this.closeOverlay();
           this.draw();

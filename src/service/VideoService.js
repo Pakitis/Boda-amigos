@@ -37,8 +37,14 @@ export class VideoService {
 
   pending() { return this.uploads.pendingFor(this.auth.user.username); }
 
-  async remove(videoId) {
-    if (!this.auth.isAdmin) throw new Error('Solo los administradores pueden borrar vídeos.');
-    await this.videos.remove(this.auth.token, videoId);
+  /** Borra un vídeo (y su archivo): los administradores, cualquiera; los invitados, los suyos. */
+  canDelete(video) {
+    const me = this.auth.user;
+    return !!me && (me.isAdmin || video.uploadedBy === me.username);
+  }
+
+  async remove(video) {
+    if (!this.canDelete(video)) throw new Error('Solo puedes borrar tus propios vídeos.');
+    await this.videos.remove(this.auth.token, video.id);
   }
 }
