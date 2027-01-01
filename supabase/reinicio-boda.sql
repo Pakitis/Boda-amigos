@@ -1,6 +1,6 @@
 -- ════════════════════════════════════════════════════════════════
 --  Reinicio automático al empezar el día de la boda (12/06/2027, 00:00 hora de Madrid).
---  Borra TODAS las fotos (tabla y archivos) y pone el ranking a 0.
+--  Borra TODAS las fotos y vídeos (tablas y archivos) y pone el ranking a 0.
 --  Los invitados y sus contraseñas NO se tocan.
 --
 --  Requisito: un secreto en Vault llamado 'boda_storage_key' con la clave secreta
@@ -25,9 +25,9 @@ begin
   if key is null then raise exception 'Falta el secreto boda_storage_key en Vault'; end if;
 
   -- Los archivos solo se pueden borrar con la API de Storage (pg_net la llama en segundo plano).
-  for obj in select name from storage.objects where bucket_id = 'fotos' loop
+  for obj in select bucket_id, name from storage.objects where bucket_id in ('fotos', 'videos') loop
     perform net.http_delete(
-      url := 'https://mpxpodphmnrjkjlxrlaz.supabase.co/storage/v1/object/fotos/' || obj.name,
+      url := 'https://mpxpodphmnrjkjlxrlaz.supabase.co/storage/v1/object/' || obj.bucket_id || '/' || obj.name,
       headers := jsonb_build_object('apikey', key, 'Authorization', 'Bearer ' || key)
     );
     archivos := archivos + 1;
@@ -35,6 +35,7 @@ begin
 
   delete from public.photos;
   get diagnostics fotos = row_count;
+  delete from public.videos;
   update public.scores set clicks = 0 where clicks <> 0;
 
   return json_build_object('fotos', fotos, 'archivos', archivos);

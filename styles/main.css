@@ -867,3 +867,79 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
 }
 @keyframes gate-drop { to { transform: translateY(105dvh) rotate(calc(var(--i) * 47deg)); } }
 @media (prefers-reduced-motion: reduce) { .gate-bg i, .gate-halo, .gate-confetti i { animation: none; } }
+
+/* ───────────── Juego: selector y "Esta es mi primera copa" ───────────── */
+.game-switch {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 4px 0 14px;
+  border-radius: 18px; background: rgba(255, 255, 255, .7); box-shadow: var(--shadow);
+}
+.game-switch button {
+  border: 0; background: none; padding: 10px 6px; border-radius: 14px; cursor: pointer;
+  font: 700 13px var(--sans); color: var(--muted); transition: background .25s, color .25s;
+}
+.game-switch button[aria-selected="true"] { background: linear-gradient(135deg, var(--blush), var(--lavender)); color: var(--ink); }
+.section-title small { font-family: var(--sans); font-size: 13px; color: var(--muted); font-weight: 600; }
+
+.copa-actions { display: grid; gap: 10px; margin: 6px 0 20px; }
+.copa-rec { font-size: 16px; padding: 15px; }
+.copa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.copa-grid .empty, .copa-grid .loader { grid-column: 1 / -1; }
+.copa-card {
+  position: relative; aspect-ratio: 9 / 16; border: 0; padding: 0; border-radius: 18px; overflow: hidden; cursor: pointer;
+  background: linear-gradient(160deg, var(--blush), var(--lavender)); box-shadow: var(--shadow);
+}
+.copa-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.copa-card::after { content: ''; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(40, 20, 35, .65)); pointer-events: none; }
+.copa-noposter { position: absolute; inset: 0; display: grid; place-items: center; font-size: 42px; }
+.copa-play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; padding-left: 3px; font-size: 16px; color: #fff;
+  background: rgba(255, 255, 255, .28); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1.5px solid rgba(255, 255, 255, .7);
+}
+.copa-dur { position: absolute; top: 8px; right: 8px; padding: 2px 8px; border-radius: 99px; background: rgba(0, 0, 0, .45); color: #fff; font-size: 11px; font-weight: 700; }
+.copa-name { position: absolute; z-index: 1; left: 10px; right: 10px; bottom: 9px; color: #fff; font-weight: 700; font-size: 13px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.copa-card.pending img { filter: saturate(.6) brightness(.85); }
+.copa-state { position: absolute; z-index: 1; top: 50%; left: 8px; right: 8px; transform: translateY(-50%); color: #fff; font-size: 12px; font-weight: 700; text-align: center; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.copa-state .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, .5); border-top-color: #fff; border-radius: 50%; animation: copa-spin .8s linear infinite; vertical-align: -2px; }
+@keyframes copa-spin { to { transform: rotate(360deg); } }
+
+/* Grabadora, vista previa y reproductor (pantalla completa) */
+.copa-recorder { position: fixed; inset: 0; z-index: 70; background: #120b10; color: #fff; display: flex; flex-direction: column; }
+.copa-recorder video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
+.copa-preview video, .copa-player video { object-fit: contain; }
+.copa-live.mirror { transform: scaleX(-1); }
+.copa-top {
+  position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 12px) 14px 10px; background: linear-gradient(rgba(0, 0, 0, .45), transparent);
+}
+.copa-round { width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; font-size: 17px; cursor: pointer; flex-shrink: 0; }
+.copa-timer { font-weight: 700; font-size: 15px; padding: 5px 12px; border-radius: 99px; background: rgba(0, 0, 0, .35); font-variant-numeric: tabular-nums; }
+.recording .copa-timer { background: #e3566f; }
+.copa-who { flex: 1; text-align: center; line-height: 1.2; }
+.copa-who small { display: block; opacity: .75; font-size: 12px; }
+.copa-hint { position: relative; z-index: 2; margin: auto 0 0; text-align: center; font-weight: 700; font-size: 15px; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+.recording .copa-hint { opacity: 0; }
+.copa-bottom { position: relative; z-index: 2; display: flex; justify-content: center; padding: 18px 0 calc(env(safe-area-inset-bottom) + 28px); background: linear-gradient(transparent, rgba(0, 0, 0, .45)); }
+.copa-shutter { position: relative; width: 86px; height: 86px; border: 0; padding: 0; background: none; cursor: pointer; }
+.copa-shutter svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.copa-shutter circle { fill: none; stroke-width: 6; }
+.copa-shutter .track { stroke: rgba(255, 255, 255, .85); }
+.copa-shutter .bar { stroke: #f3a6bb; stroke-linecap: round; transition: stroke-dashoffset .1s linear; }
+.copa-shutter .dot { position: absolute; inset: 14px; border-radius: 50%; background: #e3566f; transition: inset .25s, border-radius .25s; }
+.recording .copa-shutter .dot { inset: 28px; border-radius: 8px; }
+.copa-preview-error { position: relative; z-index: 2; margin: auto 18px 10px; padding: 0; text-align: center; font-weight: 700; color: #ffd1da; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+.copa-preview-error:empty { display: none; }
+.copa-progress { position: relative; z-index: 2; margin: auto 24px 12px; padding: 12px 14px; border-radius: 16px; background: rgba(0, 0, 0, .55); }
+.copa-progress span { display: block; height: 6px; width: 0; border-radius: 99px; background: linear-gradient(90deg, #f3a6bb, #b9a2e6); transition: width .3s; }
+.copa-progress small { display: block; margin-top: 8px; text-align: center; font-weight: 600; }
+.copa-choice { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; padding: 14px 16px calc(env(safe-area-inset-bottom) + 20px); background: linear-gradient(transparent, rgba(0, 0, 0, .6)); }
+.copa-preview:not(:has(.copa-preview-error:not(:empty))):not(.busy) .copa-choice { margin-top: auto; }
+.copa-preview.busy .copa-choice { opacity: .5; pointer-events: none; }
+.copa-choice .btn:disabled { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .copa-state .spin { animation: none; } }
+/* En la vista previa el vídeo (con sus controles) queda por encima de los botones */
+.copa-preview video { position: relative; inset: auto; flex: 1 1 0; min-height: 0; width: 100%; height: auto; }
+.copa-preview .copa-preview-error, .copa-preview .copa-progress { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 150px); margin: 0 18px; }
+.copa-preview .copa-choice { margin-top: 0 !important; }
+.copa-preview .copa-choice { background: #120b10; }
+.copa-preview .copa-preview-error:not(:empty) { padding: 10px 14px; border-radius: 14px; background: rgba(20, 10, 16, .72); }

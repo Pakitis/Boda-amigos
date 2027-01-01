@@ -1,8 +1,44 @@
 import { esc, img, $, formatNumber } from './ui.js';
+import { FirstDrinkController } from './FirstDrinkController.js';
 
 const MEDALS = ['🥇', '🥈', '🥉'];
 
+const GAME_KEY = 'boda.juego';
+
+/** Pestaña Juego: selector entre "Achucha al perro" y "Esta es mi primera copa". */
 export class GameController {
+  constructor(deps) {
+    this.deps = deps;
+    this.game = sessionStorage.getItem(GAME_KEY) || 'perro';
+  }
+
+  render(root) {
+    const { dogName } = this.deps.config;
+    root.innerHTML = `
+      <div class="game-switch" role="tablist">
+        <button role="tab" data-game="perro">🐶 ${dogName ? `Achucha a ${esc(dogName)}` : 'Achucha al perro'}</button>
+        <button role="tab" data-game="copa">🥂 Mi primera copa</button>
+      </div>
+      <div id="game-view"></div>`;
+    root.querySelector('.game-switch').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-game]');
+      if (b && b.dataset.game !== this.game) { this.game = b.dataset.game; sessionStorage.setItem(GAME_KEY, this.game); this.show(root); }
+    });
+    this.show(root);
+  }
+
+  show(root) {
+    this.child?.destroy?.();
+    root.querySelectorAll('[data-game]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.game === this.game)));
+    this.child = this.game === 'copa' ? new FirstDrinkController(this.deps) : new DogGameController(this.deps);
+    this.child.render($('#game-view', root));
+  }
+
+  destroy() { this.child?.destroy?.(); }
+}
+
+/** Minijuego: tocar al perro y ranking de clicks. */
+class DogGameController {
   constructor({ config, auth, gameService }) {
     Object.assign(this, { config, auth, gameService });
     this.ranking = [];

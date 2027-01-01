@@ -373,3 +373,73 @@ end $$;
 revoke all on function public.get_my_diet(uuid), public.set_my_diet(uuid, text[], text), public.list_diets(uuid) from public;
 grant execute on function public.get_my_diet(uuid), public.set_my_diet(uuid, text[], text), public.list_diets(uuid)
   to anon, authenticated;
+
+-- ════════════════════════════════════════════════════════════════
+--  Juego "Esta es mi primera copa": vídeos de hasta 30 s
+-- ════════════════════════════════════════════════════════════════
+create table if not exists public.videos (
+  id               uuid primary key default gen_random_uuid(),
+  path             text not null,
+  poster_path      text,
+  uploaded_by      text references public.guests(username) on delete set null,
+  uploaded_by_name text not null,
+  duration         real not null check (duration > 0 and duration <= 31),
+  width            int,
+  height           int,
+  created_at       timestamptz not null default now()
+);
+create index if not exists videos_created_at_idx on public.videos (created_at desc);
+alter table public.videos enable row level security;
+drop policy if exists "videos visibles" on public.videos;
+create policy "videos visibles" on public.videos for select to anon, authenticated using (true);
+grant select on public.videos to anon, authenticated;
+
+-- Mismas reglas que las fotos: los invitados suben desde la hora de la boda; los admins, siempre.
+-- Repetir la subida con el mismo id no duplica el vídeo (reintentos sin conexión).
+create or replace function public.add_video(p_token uuid, p_id uuid, p_path text, p_poster_path text,
+                                            p_duration real, p_width int default null, p_height int default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.guests;
+begin
+  me := private.require_user(p_token);
+  if not me.is_admin and now() < private.wedding_start() then
+    raise exception 'Los vídeos se podrán subir a partir del 12 de junio a las 11:30.' using errcode = 'P0001';
+  end if;
+  if p_duration is null or p_duration > 31 then raise exception 'El vídeo no puede durar más de 30 segundos.'; end if;
+  insert into public.videos(id, path, poster_path, uploaded_by, uploaded_by_name, duration, width, height)
+  values (p_id, p_path, p_poster_path, me.username, me.name, p_duration, p_width, p_height)
+  on conflict (id) do nothing;
+end $$;
+
+create or replace function public.delete_video(p_token uuid, p_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform private.require_admin(p_token);
+  delete from public.videos where id = p_id;
+end $$;
+
+revoke all on function public.add_video(uuid, uuid, text, text, real, int, int), public.delete_video(uuid, uuid) from public;
+grant execute on function public.add_video(uuid, uuid, text, text, real, int, int), public.delete_video(uuid, uuid) to anon, authenticated;
+
+-- Carpeta de vídeos (y su imagen de portada): hasta 15 MB por archivo.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('videos', 'videos', true, 15728640, array['video/mp4', 'video/webm', 'video/quicktime', 'image/jpeg', 'image/webp'])
+on conflict (id) do update set file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+do $$
+begin
+  drop policy if exists "subir videos boda" on storage.objects;
+  create policy "subir videos boda" on storage.objects
+    for insert to anon, authenticated with check (bucket_id = 'videos');
+exception when insufficient_privilege then
+  raise warning 'CREA LA REGLA A MANO: Storage → Policies → videos → New policy → INSERT para anon';
+end $$;
+
+-- Vídeos nuevos o borrados aparecen en directo.
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables
+                 where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'videos') then
+    alter publication supabase_realtime add table public.videos;
+  end if;
+end $$;

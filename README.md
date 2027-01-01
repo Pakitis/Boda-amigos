@@ -131,3 +131,15 @@ administradores ven la web normal y pueden ver la pantalla de espera entrando en
 La base de datos también lo impone: `add_photo` rechaza a quien no es admin antes de
 `private.wedding_start()` (12/06/2027 11:30, hora de Madrid). Si se cambia la hora de la boda,
 hay que cambiarla en `src/config.js` y en esa función.
+
+## Juego «Esta es mi primera copa»
+
+En la pestaña Juego hay un selector entre «Achucha al perro» y «Mi primera copa». En el segundo,
+cada invitado graba desde la web (cámara frontal o trasera, se para sola a los 30 s) o sube un vídeo
+de la galería (si dura más de 30 s se avisa y no se sube). Los vídeos pesados se reducen en el propio
+móvil a calidad tipo WhatsApp (~1,5 Mbps) antes de subirlos. Sin conexión quedan en cola y se suben
+solos. El muro se actualiza en directo y los administradores pueden borrar vídeos.
+
+- Base de datos: tabla `videos`, funciones `add_video` y `delete_video`, bucket `videos` (15 MB).
+- Igual que las fotos: los invitados solo pueden subir desde la hora de la boda y el reinicio de las
+  00:00 del 12/06/2027 borra también los vídeos.

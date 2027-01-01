@@ -16,9 +16,9 @@ export class UploadService extends EventTarget {
    * @param {import('../domain/repository/PhotoRepository.js').PhotoRepository} photos
    * @param {import('./AuthService.js').AuthService} auth
    */
-  constructor(queue, photos, auth) {
+  constructor(queue, photos, auth, { prepare = compressImage, Model = PendingPhoto } = {}) {
     super();
-    Object.assign(this, { queue, photos, auth });
+    Object.assign(this, { queue, photos, auth, prepare, Model });
     this.items = [];
   }
 
@@ -47,22 +47,29 @@ export class UploadService extends EventTarget {
     let done = 0, failed = 0;
     for (const file of files) {
       try {
-        const images = await compressImage(file);
-        const pending = new PendingPhoto({
-          id: crypto.randomUUID(), ...images, uploadedBy: user.username, uploadedByName: user.name,
-        });
-        await this.queue.add(pending);
-        this.items.push(pending);
-        this.#emit('queued', { pending });
-        this.process(); // empieza a subir ya, sin esperar a preparar el resto
+        await this.add(await this.prepare(file), user);
       } catch (e) {
         console.error(e);
         failed++;
+        this.lastError = e.message;
       }
       onProgress(++done, files.length);
     }
     this.#emit('change');
     return { queued: done - failed, failed };
+  }
+
+  /** Pone en cola algo ya preparado (p. ej. un vídeo grabado) y empieza a subirlo. */
+  async add(data, user = this.auth.user) {
+    const pending = new this.Model({
+      id: crypto.randomUUID(), ...data, uploadedBy: user.username, uploadedByName: user.name,
+    });
+    await this.queue.add(pending);
+    this.items.push(pending);
+    this.#emit('queued', { pending });
+    this.#emit('change');
+    this.process(); // empieza a subir ya, sin esperar a preparar el resto
+    return pending;
   }
 
   /** Sube lo pendiente (2 a la vez). Si falla la red, lo deja para el siguiente intento. */
