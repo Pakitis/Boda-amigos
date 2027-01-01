@@ -115,7 +115,7 @@ export class FirstDrinkController {
             <span class="copa-folder-cover">${f.cover ? `<img src="${esc(f.cover)}" alt="" loading="lazy" decoding="async">` : '🥂'}</span>
             <span class="copa-folder-info">
               <b>${esc(f.name)}${f.username === me ? ' <em>(tú)</em>' : ''}</b>
-              <small>${f.count} ${f.count === 1 ? 'vídeo' : 'vídeos'}${f.pending.length ? ' · subiendo…' : ''}</small>
+              <small>${f.count} ${f.count === 1 ? 'vídeo' : 'vídeos'}${f.pending.length ? ` · ${f.pending.some((p) => p.lastError) ? '⚠️ reintentando' : 'subiendo…'}` : ''}</small>
             </span>
             <span class="copa-folder-go" aria-hidden="true">›</span>
           </button>`).join('')
@@ -143,7 +143,8 @@ export class FirstDrinkController {
       <div class="copa-card pending">
         <img src="${esc(this.posterFor(p))}" alt="">
         <span class="copa-num">${n}</span>
-        <span class="copa-state">${this.uploads.online ? '<i class="spin"></i> Subiendo…' : '📶 Se subirá al volver la conexión'}</span>
+        <span class="copa-state">${!this.uploads.online ? '📶 Se subirá al volver la conexión'
+          : p.lastError ? `⚠️ Reintentando…<small>${esc(p.lastError)}</small>` : '<i class="spin"></i> Subiendo…'}</span>
       </div>`;
     grid.innerHTML = current.videos.map((v) => { n++; return card(v); }).join('')
       + current.pending.map((p) => { n++; return pend(p); }).join('');
@@ -275,7 +276,8 @@ export class FirstDrinkController {
     try {
       await this.videoService.enqueue(data);
       this.closeOverlay();
-      URL.revokeObjectURL(url);
+      // El objectURL no se libera aquí: en Safari puede cortar la subida que acaba de empezar.
+      this.urls.set(`preview:${Date.now()}`, url);
       toast(this.uploads.online ? '¡Vídeo en camino! 🥂' : 'Sin conexión: se subirá solo al volver 📶');
       this.folder = this.auth.user.username;
       this.draw();

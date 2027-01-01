@@ -68,6 +68,9 @@ const uploadService = new UploadService(new IndexedDbUploadQueueRepository(), re
 // Vídeos de "Esta es mi primera copa": misma cola sin conexión, en su propio espacio del móvil.
 const videoUploads = new UploadService(new IndexedDbUploadQueueRepository({ name: 'video-upload', Model: PendingVideo }), repos.videos, auth, { Model: PendingVideo });
 videoUploads.start();
+// La web no se recarga por una actualización mientras esto sea verdad (ver index.html).
+window.bodaBusy = () => uploadService.busy || videoUploads.busy
+  || !!document.querySelector('.copa-recorder, .copa-preview, .uploading');
 
 disableZoom();
 

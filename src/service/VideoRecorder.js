@@ -1,6 +1,28 @@
 import { MAX_VIDEO_SECONDS } from '../domain/model/Video.js';
 import { recorderMimeType, cleanType, snapshot } from './VideoProcessor.js';
 
+/** Medidas reales y un fotograma del vídeo ya grabado. */
+async function describe(blob, duration) {
+  const v = document.createElement('video');
+  v.muted = true;
+  v.playsInline = true;
+  v.preload = 'auto';
+  v.src = URL.createObjectURL(blob);
+  const wait = (ev) => new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('timeout')), 3000);
+    v.addEventListener(ev, () => { clearTimeout(t); resolve(); }, { once: true });
+    v.addEventListener('error', () => { clearTimeout(t); reject(new Error('error')); }, { once: true });
+  });
+  try {
+    await wait('loadedmetadata');
+    v.currentTime = Math.min(0.6, duration / 2);
+    await wait('seeked');
+    return { width: v.videoWidth, height: v.videoHeight, poster: v.videoWidth ? await snapshot(v) : null };
+  } finally {
+    URL.revokeObjectURL(v.src);
+  }
+}
+
 /** Graba desde la cámara del móvil (máximo 30 s), ya en calidad ligera para subir rápido. */
 export class VideoRecorder {
   static supported() {
@@ -48,12 +70,13 @@ export class VideoRecorder {
     const duration = Math.min((performance.now() - this.startedAt) / 1000, MAX_VIDEO_SECONDS);
     this.recorder.stop();
     await this.stopped;
-    const settings = this.stream.getVideoTracks()[0]?.getSettings() || {};
-    let { width = 720, height = 1280 } = settings;
-    // En vertical, algunos móviles dan las medidas del sensor (apaisadas).
-    if (preview?.videoWidth) { width = preview.videoWidth; height = preview.videoHeight; }
-    const poster = this.poster || await snapshot(preview);
-    return { video: cleanType(new Blob(this.chunks, { type: this.recorder.mimeType || recorderMimeType() })), poster, duration, width, height };
+    const video = cleanType(new Blob(this.chunks, { type: this.recorder.mimeType || recorderMimeType() }));
+    // Medidas y portada sacadas del propio vídeo grabado (ya girado como se verá).
+    const info = await describe(video, duration).catch(() => null);
+    const poster = info?.poster || this.poster || await snapshot(preview);
+    const width = Math.round(info?.width || preview?.videoWidth || 720);
+    const height = Math.round(info?.height || preview?.videoHeight || 1280);
+    return { video, poster, duration, width, height };
   }
 
   close() {

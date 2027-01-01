@@ -89,7 +89,15 @@
   <script type="module" src="src/main.js"></script>
   <script>
     // Guarda la web y las miniaturas en el móvil: más rápida y aguanta con mala cobertura.
-    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    if ('serviceWorker' in navigator) {
+      addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+      // Versión nueva: recarga, pero nunca a mitad de una subida ni con la cámara abierta.
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data?.type !== 'boda-update') return;
+        const tryReload = () => (window.bodaBusy?.() ? setTimeout(tryReload, 3000) : location.reload());
+        tryReload();
+      });
+    }
   </script>
 </body>
 </html>

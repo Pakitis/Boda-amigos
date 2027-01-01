@@ -9,20 +9,32 @@ export class SupabaseApi {
       : { apikey: anonKey };
   }
 
-  async #request(path, { method = 'GET', body, headers = {}, keepalive = false } = {}) {
-    const res = await fetch(this.url + path, {
-      method,
-      keepalive,
-      headers: { ...this.headers, ...headers },
-      body,
-    });
-    if (!res.ok) {
-      let message = res.statusText;
-      try { const j = await res.json(); message = j.message || j.error || message; } catch {}
-      throw new Error(message);
+  async #request(path, { method = 'GET', body, headers = {}, keepalive = false, timeout = 30_000 } = {}) {
+    // Sin respuesta en `timeout` ms se corta: así una conexión colgada (pasa en Safari) no
+    // bloquea la cola de subidas para siempre. Cuenta como fallo de red y se reintenta.
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const res = await fetch(this.url + path, {
+        method,
+        keepalive,
+        headers: { ...this.headers, ...headers },
+        body,
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        let message = res.statusText;
+        try { const j = await res.json(); message = j.message || j.error || message; } catch {}
+        throw new Error(message);
+      }
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    } catch (e) {
+      if (e.name === 'AbortError') throw new TypeError('La conexión tardó demasiado.');
+      throw e;
+    } finally {
+      clearTimeout(timer);
     }
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
   }
 
   /** Llama a una función SQL (`create function ...`) expuesta como RPC. */
@@ -45,13 +57,26 @@ export class SupabaseApi {
     return this.#request(`/rest/v1/${table}?select=*${query ? '&' + query : ''}`);
   }
 
-  upload(bucket, path, blob) {
+  async upload(bucket, path, blob) {
+    // Se envían los bytes ya leídos, no el Blob: en Safari, un Blob recuperado de IndexedDB
+    // (reintento tras cerrar o recargar la web) a veces no se puede enviar ("Load failed").
+    let body = blob;
+    try { body = await blob.arrayBuffer(); } catch { /* se intenta con el Blob tal cual */ }
     return this.#request(`/storage/v1/object/${bucket}/${path}`, {
       method: 'POST',
-      body: blob,
+      body,
+      timeout: 120_000, // vídeos con poca cobertura
       // Los nombres son únicos (UUID): el móvil puede guardarlas en caché un año.
       headers: { 'Content-Type': blob.type || 'image/jpeg', 'cache-control': 'max-age=31536000' },
     });
+  }
+
+  /** ¿Ya está subido ese archivo (bucket público)? */
+  async exists(bucket, path) {
+    try {
+      const res = await fetch(`${this.publicUrl(bucket, path)}?comprobar=${Date.now()}`, { method: 'HEAD', cache: 'no-store' });
+      return res.ok;
+    } catch { return false; }
   }
 
   publicUrl(bucket, path) {

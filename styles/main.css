@@ -972,3 +972,4 @@ html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-si
   display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff;
   background: linear-gradient(135deg, #f3a6bb, #b9a2e6); box-shadow: 0 3px 8px rgba(0, 0, 0, .25);
 }
+.copa-state small { display: block; margin-top: 4px; font-weight: 600; font-size: 10.5px; opacity: .9; word-break: break-word; }

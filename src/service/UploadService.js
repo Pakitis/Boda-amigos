@@ -36,6 +36,8 @@ export class UploadService extends EventTarget {
   }
 
   get count() { return this.items.length; }
+  /** Hay una subida en marcha ahora mismo. */
+  get busy() { return this.items.some((p) => p.busy); }
   get online() { return navigator.onLine; }
 
   /** Fotos pendientes del usuario actual (para mostrarlas en el álbum mientras se suben). */
@@ -84,13 +86,18 @@ export class UploadService extends EventTarget {
           item.busy = true;
           try {
             await this.photos.add(this.auth.token, item);
+            item.lastError = null;
             await this.queue.remove(item.id);
             this.items = this.items.filter((p) => p !== item);
             this.#emit('uploaded', { id: item.id });
             this.#emit('change');
           } catch (e) {
             item.busy = false;
-            if (!(e instanceof TypeError)) this.#emit('error', { message: e.message }); // TypeError = sin red
+            item.lastError = e.message;
+            console.error('Subida fallida', e);
+            // TypeError = fallo de red (sin cobertura, conexión cortada o colgada): se reintenta sin avisar.
+            if (!(e instanceof TypeError)) this.#emit('error', { message: e.message });
+            this.#emit('change');
             return; // se reintenta al volver la conexión o en 30 s
           }
         }

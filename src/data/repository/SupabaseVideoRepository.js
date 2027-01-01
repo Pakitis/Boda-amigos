@@ -32,14 +32,18 @@ export class SupabaseVideoRepository extends VideoRepository {
   async add(token, { id, video, poster, duration, width, height }) {
     const path = `${id}.${videoExt(video)}`;
     const posterPath = `${id}_portada.${imageExt(poster)}`;
-    // Si un intento anterior se cortó a medias, el archivo ya existe: no es un error.
-    const upload = (p, blob) => this.api.upload(BUCKET, p, blob).catch((e) => {
-      if (!/exists|duplicate/i.test(e.message)) throw e;
-    });
+    // Si un intento anterior se cortó a medias, el archivo ya está subido: no se vuelve a enviar.
+    const upload = async (p, blob) => {
+      if (await this.api.exists(BUCKET, p)) return;
+      await this.api.upload(BUCKET, p, blob).catch((e) => {
+        if (!/exists|duplicate/i.test(e.message)) throw e;
+      });
+    };
     await Promise.all([upload(path, video), upload(posterPath, poster)]);
     await this.api.rpc('add_video', {
       p_token: token, p_id: id, p_path: path, p_poster_path: posterPath,
-      p_duration: duration, p_width: width, p_height: height,
+      p_duration: Math.round(duration * 100) / 100,
+      p_width: Math.round(width) || null, p_height: Math.round(height) || null,
     });
   }
 
